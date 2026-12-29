@@ -57,6 +57,7 @@ use downcast_rs::{Downcast, impl_downcast};
 use dyn_clone::{DynClone, clone_trait_object};
 use url::Url;
 use crate::font::Fonts;
+use crate::color::Color;
 use crate::document::{Location, TextLocation};
 use crate::http::ExportFormat;
 use crate::settings::{ButtonScheme, FirstColumn, SecondColumn, RotationLock};
@@ -604,7 +605,7 @@ pub enum EntryId {
     Rotate(i8),
     Launch(AppCmd),
     SetPenSize(i32),
-    SetPenColor(u8),
+    SetPenColor(Color),
     TogglePenDynamism,
     ReloadDictionaries,
     New,

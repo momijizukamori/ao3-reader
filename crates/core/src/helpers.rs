@@ -85,7 +85,7 @@ pub fn update_url(url: &mut Url, new_params: Vec<(&str, &str)>) {
     url.query_pairs_mut().clear().extend_pairs(params.drain());
 }
 
-pub fn decode_entities(text: &str) -> Cow<str> {
+pub fn decode_entities(text: &str) -> Cow<'_, str> {
     if text.find('&').is_none() {
         return Cow::Borrowed(text);
     }

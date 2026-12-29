@@ -3,7 +3,7 @@ use crate::font::{Fonts, font_from_style, Style, RenderPlan};
 use super::{View, Event, Hub, Bus, Id, ID_FEEDER, RenderQueue, RenderData, Align};
 use crate::framebuffer::{Framebuffer, UpdateMode};
 use crate::geom::Rectangle;
-use crate::color::TEXT_NORMAL;
+use crate::color::{Color, TEXT_NORMAL};
 use crate::context::Context;
 
 #[derive(Clone)]
@@ -11,8 +11,8 @@ pub struct Text {
     id: Id,
     rect: Rectangle,
     children: Vec<Box<dyn View>>,
-    color: u8,
-    background: u8,
+    color: Color,
+    background: Color,
     text: String,
     align: Align,
     font: Style
@@ -32,7 +32,7 @@ impl Text {
         }
     }
 
-    pub fn set_colors(mut self, color: Option<u8>, background: Option<u8>) {
+    pub fn set_colors(mut self, color: Option<Color>, background: Option<Color>) {
         if let Some(text_color) = color {
             self.color = text_color;
         }
