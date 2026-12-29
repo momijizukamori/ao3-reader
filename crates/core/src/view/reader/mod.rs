@@ -30,6 +30,7 @@ use crate::view::{SMALL_BAR_HEIGHT, BIG_BAR_HEIGHT, THICKNESS_MEDIUM};
 use crate::unit::{scale_by_dpi, mm_to_px};
 use crate::device::CURRENT_DEVICE;
 use crate::helpers::AsciiExtension;
+use crate::http::{self, ExportFormat};
 use crate::font::Fonts;
 use crate::font::family_names;
 use self::margin_cropper::{MarginCropper, BUTTON_DIAMETER};
@@ -1980,6 +1981,17 @@ impl Reader {
                                              EntryId::ToggleDithered,
                                              context.fb.dithered()));
 
+            {
+                let doc = self.doc.lock().unwrap();
+                if doc.ao3_meta().id != "0" {
+                    entries.push(EntryKind::Separator);
+                    entries.push(EntryKind::Command("Export EPUB".to_string(),
+                                                    EntryId::Export(ExportFormat::Epub)));
+                    entries.push(EntryKind::Command("Export HTML".to_string(),
+                                                    EntryId::Export(ExportFormat::Html)));
+                }
+            }
+
             let mut title_menu = Menu::new(rect, ViewId::TitleMenu, MenuKind::DropDown, entries, context);
             title_menu.child_mut(1)
                       .downcast_mut::<MenuEntry>().unwrap()
@@ -2274,6 +2286,32 @@ impl Reader {
             rq.add(RenderData::new(search_menu.id(), *search_menu.rect(), UpdateMode::Gui));
             self.children.push(Box::new(search_menu) as Box<dyn View>);
         }
+    }
+
+    /// Exports the work we're reading to the configured directory, off the UI thread.
+    fn export(&self, format: ExportFormat, hub: &Hub, context: &mut Context) {
+        let work = self.doc.lock().unwrap().ao3_meta();
+        if work.id == "0" {
+            hub.send(Event::Notify("Can't export this work: no usable id.".to_string())).ok();
+            return;
+        }
+
+        let client = context.client.clone_handle();
+        let dir = context.settings.ao3.export_dir.clone();
+        let hub2 = hub.clone();
+
+        thread::spawn(move || {
+            let message = match http::export_work(&client, &work, format, &dir) {
+                Ok(path) => {
+                    let name = path.file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_else(|| path.display().to_string());
+                    format!("Exported {} as {}", format.label(), name)
+                },
+                Err(e) => format!("{} export failed: {}", format.label(), e),
+            };
+            hub2.send(Event::Notify(message)).ok();
+        });
     }
 
     fn set_font_size(&mut self, font_size: f32, hub: &Hub, rq: &mut RenderQueue, context: &mut Context) {
@@ -3955,6 +3993,10 @@ impl View for Reader {
                 if let Some(rect) = self.text_rect(sel) {
                     rq.add(RenderData::new(self.id, rect, UpdateMode::Gui));
                 }
+                true
+            },
+            Event::Select(EntryId::Export(format)) => {
+                self.export(format, hub, context);
                 true
             },
             Event::Select(EntryId::SetZoomMode(zoom_mode)) => {

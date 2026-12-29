@@ -62,6 +62,7 @@ use dyn_clone::{DynClone, clone_trait_object};
 use url::Url;
 use crate::font::Fonts;
 use crate::document::{Location, TextLocation};
+use crate::http::ExportFormat;
 use crate::settings::{ButtonScheme, FirstColumn, SecondColumn, RotationLock};
 use crate::metadata::{Info, ZoomMode, ScrollMode, SortMethod, TextAlign, SimpleStatus, PageScheme, Margin};
 use crate::geom::{LinearDir, CycleDir, Rectangle, Boundary};
@@ -604,6 +605,7 @@ pub enum EntryId {
     SetKeyboardLayout(String),
     ToggleShowHidden,
     ToggleFuzzy,
+    Export(ExportFormat),
     ToggleInverted,
     ToggleDithered,
     ToggleWifi,
