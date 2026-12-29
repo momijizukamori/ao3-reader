@@ -124,7 +124,6 @@ build_dependencies() {
 
     mkdir --parents ../libs
     cp ./bzip2/libbz2.so ../libs
-    cp ./djvulibre/libdjvu/.libs/libdjvulibre.so ../libs
     cp ./freetype2/objs/.libs/libfreetype.so ../libs
     cp ./gumbo/.libs/libgumbo.so ../libs
     cp ./gumbo/.libs/libgumbo.so ../libs/libgumbo.so.1

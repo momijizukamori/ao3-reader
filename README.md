@@ -18,9 +18,11 @@ This has only been tested on recent versions of Ubuntu Linux, and will probably 
 - Run `./build.sh` to build a binary suitable for Kobos
     - By default, this pulls pre-built copies of necessary libraries from the upstream Plato project
     - If these do not work, you can recompile local copies by running `./build.sh slow`. 
+    - Run `./dist.sh` to assemble the `dist/` package, and `./bundle.sh` to wrap it into an installable `ao3reader-<version>.zip`
+    - Releases are built by `.github/workflows/release.yml`, which produces the installable `ao3reader-<version>.zip`
 
 ### Running the emulator
-- You will need system installs of all the libraries that the reader uses - MuPDF 1.23.11, DjVuLibre, FreeType, HarfBuzz, libpng, libjpeg, and Gumbo - along with SDL2, which only the emulator uses, along with their development headers.
+- You will need system installs of all the libraries that the reader uses - MuPDF 1.23.11, FreeType, HarfBuzz, libpng, libjpeg, and Gumbo - along with SDL2, which only the emulator uses, along with their development headers.
     - **Note**: The version of MuPDF in many Linux package managers is not up-to-date, and you may need to compile from source. MuPDF has [instructions for building the library on their site](https://mupdf.readthedocs.io/en/latest/quick-start-guide.html#building-the-library)
 - Run `./run-emulator.sh` to run the emulator, or if you use Visual Studio Code, you can can launch it with or without a debugger attached via the Run menu.
 
@@ -35,10 +37,10 @@ Network and HTML processing packages, mostly. If Ao3 ever releases an API, we'll
 No, but you're welcome to fork this and do it yourself! The changes I've already made in the code should make it a lot easier to port for another site, as various views and handlers exist already.
 
 ## Using Ao3 Reader
-### "One Click" Setup
+### Setup
 1. Connect your Kobo device to the computer
-2. Download the [one click install file for AO3Reader](https://seam.rip/ao3reader/OCP-ao3reader-0.1.0.zip)
-3. Unzip into the root of the Kobo (KOBOeReader drive)
+2. Download the [install file for AO3Reader](https://seam.rip/ao3reader/OCP-ao3reader-0.1.0.zip)
+3. Unzip into the root of the Kobo (KOBOeReader drive) - this creates `.adds/ao3reader/`
 4. Add the following lines to the .kobo/Kobo/Kobo eReader.conf file
 ```
 [FeatureSettings]
@@ -52,7 +54,13 @@ ExcludeSyncFolders=(\\.(?!kobo|adobe).+|([^.][^/]*/)+\\..+)
     * [Optional] Setup favorite tags
         * On the line that looks like ```faves=[]```, add any favorite tags in the form ```["Tag Name", "Tag URL"]```, with individual tags seperated by commas
     * Note: Although both login and tags are optional because the reader will still technically work, the current beta does not provide a way to look up an arbitrary tag. If you do neither, you will just get a blank screen with no way to read any works
-6. Eject your Kobo - It should immediately enter an install cycle that looks like it is updating
+6. Set up a launcher. AO3 Reader ships on its own and doesn't bundle one, so use whichever launcher your device already has:
+    * If you use [NickelMenu](https://github.com/geek1011/NickelMenu), copy `contrib/NickelMenu/ao3reader` from this repository into `.adds/nm/` on your device, or add the same line to your existing NickelMenu configuration:
+```
+menu_item :main :Ao3Reader :cmd_spawn :quiet:/mnt/onboard/.adds/ao3reader/ao3reader.sh
+```
+    * Any other launcher that runs `/mnt/onboard/.adds/ao3reader/ao3reader.sh` will work too.
+7. Eject your Kobo
 
 ## Developing with Docker
 ### Requirements

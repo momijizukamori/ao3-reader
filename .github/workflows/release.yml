@@ -1,29 +1,53 @@
 name: release
 
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v1
-    - name: (armhf) build image
-      run: docker build . -f Dockerfile -t plato:armhf
-    - name: (armhf) build plato
-      run: docker run --rm -t -v $(pwd)/target:/plato/target -v $(pwd)/src:/plato/src plato:armhf
-    - name: (armhf) update zips
-      run: |
-        cp $(pwd)/target:/plato/target/arm-unknown-linux-gnueabihf/release/plato $(pwd)/plato
-        zip -r OCP-base.zip $(pwd)/icons && zip -r update-base.zip $(pwd)/icons
-        zip OCP-base.zip $(pwd)/Settings.toml && zip update-base.zip $(pwd)/Settings.toml
-        zip OCP-base.zip $(pwd)/plato && zip update-base.zip $(pwd)/plato
-    - uses: "marvinpinto/action-automatic-releases@latest"
-      with:
-        repo_token: "${{ secrets.GITHUB_TOKEN }}"
-        automatic_release_tag: "latest"
-        prerelease: true
-        title: "Development Build"
-        files: |
-          OCP-base.zip
-          update-base.zip
-          plato
+      - uses: actions/checkout@v4
+
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes jq patchelf unzip wget zip
+
+      - name: Install the Rust target
+        run: rustup target add arm-unknown-linux-gnueabihf
+
+      - name: Install the Kobo toolchain
+        # The Kobo firmware ships an older glibc than the ones targeted by the
+        # cross compilers packaged by current distributions.
+        run: |
+          wget --quiet --output-document kobo-toolchain.tar.xz \
+            https://releases.linaro.org/components/toolchain/binaries/4.9-2017.01/arm-linux-gnueabihf/gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz
+          tar -xf kobo-toolchain.tar.xz
+          echo "$PWD/gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf/bin" >> "$GITHUB_PATH"
+
+      - name: Build the application
+        run: ./build.sh
+
+      - name: Package the application
+        # `dist.sh` assembles the `dist/` tree, `bundle.sh` wraps it into an
+        # installable `.adds/ao3reader` zip.
+        run: |
+          ./dist.sh
+          ./bundle.sh
+
+      - name: Upload the application zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ao3reader
+          path: ao3reader-*.zip
+          if-no-files-found: error
+
+      - name: Attach the zip to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ao3reader-*.zip

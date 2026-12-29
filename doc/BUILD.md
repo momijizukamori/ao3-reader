@@ -35,11 +35,16 @@ rustup target add arm-unknown-linux-gnueabihf
 
 ```sh
 ./dist.sh
+./bundle.sh # wraps `dist/` into an installable `.adds/ao3reader` zip
 ```
+
+## Release
+
+`.github/workflows/release.yml` cross-compiles the armhf binary with the Kobo toolchain and publishes the installable `ao3reader-<version>.zip` - manually, or whenever a `v*` tag is pushed.
 
 ## Developer Tools
 
-Install the required dependencies: *MuPDF 1.23.11*, *DjVuLibre*, *FreeType*, *HarfBuzz*.
+Install the required dependencies: *MuPDF 1.23.11*, *FreeType*, *HarfBuzz*.
 
 ### Emulator
 
