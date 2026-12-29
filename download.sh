@@ -1,6 +1,6 @@
 #! /bin/sh
 
-version="0.9.43"
+version="0.9.45"
 archive="plato-${version}.zip"
 if ! [ -e "$archive" ] ; then
 	info_url="https://api.github.com/repos/baskerville/plato/releases/tags/${version}"
