@@ -141,3 +141,4 @@ password = "superFakePass123"
 faves = [["fake fave search", "https://fakeo3.org/tags/super-fake"]]
 work-display = "Short"
 screenshot-button = false
+export-dir = "/mnt/onboard/ao3reader"
