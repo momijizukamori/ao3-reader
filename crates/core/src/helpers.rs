@@ -333,3 +333,20 @@ mod tests {
         assert_eq!(decode_entities("a &lt; b &gt; c"), "a < b > c");
     }
 }
+
+/// Whether the wireless interface Nickel left behind is up.
+///
+/// The interface name comes from the `INTERFACE` variable the launcher exports from
+/// Nickel's environment (`wlan0` and friends), so no name has to be hardcoded.
+pub fn wifi_is_up() -> bool {
+    let Ok(interface) = std::env::var("INTERFACE") else {
+        return false;
+    };
+    if interface.is_empty() {
+        return false;
+    }
+
+    std::fs::read_to_string(format!("/sys/class/net/{interface}/operstate"))
+        .map(|state| state.trim() == "up")
+        .unwrap_or(false)
+}

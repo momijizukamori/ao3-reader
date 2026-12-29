@@ -112,9 +112,6 @@ impl View for Icon {
             Event::Gesture(GestureEvent::HoldFingerShort(center, ..)) if self.rect.includes(center) => {
                 match self.event {
                     Event::Page(dir) => bus.push_back(Event::Chapter(dir)),
-                    Event::Show(ViewId::Frontlight) => {
-                        hub.send(Event::ToggleFrontlight).ok();
-                    },
                     Event::Show(ViewId::MarginCropper) => {
                         bus.push_back(Event::ToggleNear(ViewId::MarginCropperMenu, self.rect));
                     },

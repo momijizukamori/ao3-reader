@@ -1,4 +1,3 @@
-mod preset;
 mod ao3_settings;
 
 use std::env;
@@ -10,7 +9,6 @@ use std::collections::{BTreeMap, HashMap};
 use fxhash::FxHashSet;
 use serde::{Serialize, Deserialize};
 use crate::metadata::{SortMethod, TextAlign};
-use crate::frontlight::LightLevels;
 use crate::color::BLACK;
 use crate::device::CURRENT_DEVICE;
 use crate::library::Library;
@@ -18,7 +16,6 @@ use crate::unit::mm_to_px;
 use self::ao3_settings::Ao3Settings;
 use crate::helpers::{load_toml};
 
-pub use self::preset::{LightPreset, guess_frontlight};
 
 pub const SETTINGS_PATH: &str = "Settings.toml";
 pub const DEFAULT_FONT_PATH: &str = "/mnt/onboard/fonts";
@@ -103,16 +100,14 @@ impl Index<IntermKind> for Intermissions {
 pub struct Settings {
     pub selected_library: usize,
     pub keyboard_layout: String,
-    pub frontlight: bool,
     pub wifi: bool,
-    pub inverted: bool,
-    pub sleep_cover: bool,
+    /// The intensity the frontlight is turned back on to. Written only when the light
+    /// is toggled off, so the level Nickel last used survives a power cycle.
+    pub light_intensity: u8,
     pub auto_share: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rotation_lock: Option<RotationLock>,
     pub button_scheme: ButtonScheme,
-    pub auto_suspend: f32,
-    pub auto_power_off: f32,
     pub time_format: String,
     pub date_format: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -120,8 +115,6 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub libraries: Vec<LibrarySettings>,
     pub intermissions: Intermissions,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub frontlight_presets: Vec<LightPreset>,
     pub home: HomeSettings,
     pub reader: ReaderSettings,
     pub import: ImportSettings,
@@ -129,7 +122,6 @@ pub struct Settings {
     pub sketch: SketchSettings,
     pub calculator: CalculatorSettings,
     pub battery: BatterySettings,
-    pub frontlight_levels: LightLevels,
     pub ao3: Ao3Settings
 }
 
@@ -419,7 +411,6 @@ pub enum SouthEastCornerAction {
 #[serde(rename_all = "kebab-case")]
 pub enum BottomRightGestureAction {
     ToggleDithered,
-    ToggleInverted,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize)]
@@ -563,15 +554,11 @@ impl Default for Settings {
             ],
             external_urls_queue: Some(PathBuf::from("bin/article_fetcher/urls.txt")),
             keyboard_layout: "English".to_string(),
-            frontlight: true,
             wifi: false,
-            inverted: false,
-            sleep_cover: true,
+            light_intensity: 20,
             auto_share: false,
             rotation_lock: None,
             button_scheme: ButtonScheme::Natural,
-            auto_suspend: 30.0,
-            auto_power_off: 3.0,
             time_format: "%H:%M".to_string(),
             date_format: "%A, %B %-d, %Y".to_string(),
             intermissions: Intermissions {
@@ -586,8 +573,6 @@ impl Default for Settings {
             sketch: SketchSettings::default(),
             calculator: CalculatorSettings::default(),
             battery: BatterySettings::default(),
-            frontlight_levels: LightLevels::default(),
-            frontlight_presets: Vec::new(),
             ao3: Ao3Settings::default(),
         }
     }

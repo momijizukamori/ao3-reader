@@ -52,7 +52,7 @@ use crate::view::overlay::chapters::Chapters;
 // use crate::view::overlay::works::WorksOverlay;
 // use crate::view::works::work::{Work, WorkView};
 // use crate::settings::{guess_frontlight, FinishedAction, SouthEastCornerAction};
-use crate::settings::{guess_frontlight, FinishedAction, SouthEastCornerAction, BottomRightGestureAction, SouthStripAction, WestStripAction, EastStripAction};
+use crate::settings::{FinishedAction, SouthEastCornerAction, BottomRightGestureAction, SouthStripAction, WestStripAction, EastStripAction};
 use crate::settings::{DEFAULT_FONT_FAMILY, DEFAULT_TEXT_ALIGN, DEFAULT_LINE_HEIGHT, DEFAULT_MARGIN_WIDTH};
 use crate::settings::{HYPHEN_PENALTY, STRETCH_TOLERANCE};
 use crate::frontlight::LightLevels;
@@ -1627,7 +1627,7 @@ impl Reader {
                                             self.rect.min.y + small_height + big_thickness],
                                       Event::Back,
                                       self.info.title(),
-                                      context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight);
+                                      context.settings.time_format.clone(), &mut context.fonts, &mut context.battery);
 
             self.children.insert(index, Box::new(top_bar) as Box<dyn View>);
             index += 1;
@@ -2977,28 +2977,8 @@ impl View for Reader {
                         BottomRightGestureAction::ToggleDithered => {
                             hub.send(Event::Select(EntryId::ToggleDithered)).ok();
                         },
-                        BottomRightGestureAction::ToggleInverted => {
-                            hub.send(Event::Select(EntryId::ToggleInverted)).ok();
-                        },
                     },
-                    DiagDir::SouthWest => {
-                        if context.settings.frontlight_presets.len() > 1 {
-                            if context.settings.frontlight {
-                                let lightsensor_level = if CURRENT_DEVICE.has_lightsensor() {
-                                    context.lightsensor.level().ok()
-                                } else {
-                                    None
-                                };
-                                if let Some(ref frontlight_levels) = guess_frontlight(lightsensor_level, &context.settings.frontlight_presets) {
-                                    let LightLevels { intensity, warmth } = *frontlight_levels;
-                                    context.frontlight.set_intensity(intensity);
-                                    context.frontlight.set_warmth(warmth);
-                                }
-                            }
-                        } else {
-                            hub.send(Event::ToggleFrontlight).ok();
-                        }
-                    },
+                    DiagDir::SouthWest => (), 
                 };
                 true
             },
@@ -4084,19 +4064,8 @@ impl View for Reader {
                 }
                 true
             },
-            Event::Select(EntryId::ToggleInverted) => {
-                self.update_noninverted_regions(!context.fb.inverted());
-                false
-            },
             Event::Reseed => {
                 self.reseed(rq, context);
-                true
-            },
-            Event::ToggleFrontlight => {
-                if let Some(index) = locate::<TopBar>(self) {
-                    self.child_mut(index).downcast_mut::<TopBar>().unwrap()
-                        .update_frontlight_icon(rq, context);
-                }
                 true
             },
             Event::Device(DeviceEvent::Button { code: ButtonCode::Home, status: ButtonStatus::Pressed, .. }) => {
@@ -4105,7 +4074,6 @@ impl View for Reader {
                 true
             },
             Event::Select(EntryId::Quit) |
-            Event::Select(EntryId::Reboot) |
             Event::Back |
             Event::Suspend => {
                 self.quit(context);

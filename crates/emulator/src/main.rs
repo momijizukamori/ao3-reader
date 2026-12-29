@@ -21,14 +21,12 @@ use sdl2::rect::Point as SdlPoint;
 use sdl2::rect::Rect as SdlRect;
 use ao3reader_core::framebuffer::{Framebuffer, UpdateMode};
 use ao3reader_core::input::{DeviceEvent, FingerStatus, ButtonCode, ButtonStatus};
-use ao3reader_core::document::sys_info_as_html;
 use ao3reader_core::view::{View, Event, ViewId, EntryId, AppCmd, EntryKind};
 use ao3reader_core::view::{process_render_queue, wait_for_all, handle_event, RenderQueue, RenderData};
 use ao3reader_core::view::home::Home;
 use ao3reader_core::view::reader::Reader;
 use ao3reader_core::view::notification::Notification;
 use ao3reader_core::view::dialog::Dialog;
-use ao3reader_core::view::frontlight::FrontlightWindow;
 use ao3reader_core::view::menu::{Menu, MenuKind};
 use ao3reader_core::view::intermission::Intermission;
 use ao3reader_core::view::dictionary::Dictionary;
@@ -250,18 +248,10 @@ fn main() -> Result<(), Error> {
     let mut history: Vec<Box<dyn View>> = Vec::new();
     let mut rq = RenderQueue::new();
     let mut view: Box<dyn View> = Box::new(Home::new(context.fb.rect(), &mut rq,
-            context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight, context.client.logged_in, &context.settings.ao3.faves));
+            context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.client.logged_in, &context.settings.ao3.faves));
 
     let mut updating = Vec::new();
 
-    if context.settings.frontlight {
-        let levels = context.settings.frontlight_levels;
-        context.frontlight.set_intensity(levels.intensity);
-        context.frontlight.set_warmth(levels.warmth);
-    } else {
-        context.frontlight.set_warmth(0.0);
-        context.frontlight.set_intensity(0.0);
-    }
 
     println!("{} is running virtually {}.", APP_NAME,
                                             CURRENT_DEVICE.model);
@@ -304,9 +294,6 @@ fn main() -> Result<(), Error> {
                                 Scancode::RightBracket => {
                                     let rot = (5 + context.display.rotation) % 4;
                                     ty.send(DeviceEvent::RotateScreen(rot)).ok();
-                                },
-                                Scancode::S => {
-                                    tx.send(Event::Select(EntryId::TakeScreenshot)).ok();
                                 },
                                 Scancode::B | Scancode::F | Scancode::P | Scancode::L | Scancode::H |
                                     Scancode::E | Scancode::G => {
@@ -634,31 +621,11 @@ fn main() -> Result<(), Error> {
                  Event::ToggleFave(title, url)  => {
                     context.settings.ao3.toggle_fave(title, url);
                  },
-                Event::Show(ViewId::Frontlight) => {
-                    if !context.settings.frontlight {
-                        context.set_frontlight(true);
-                        view.handle_event(&Event::ToggleFrontlight, &tx, &mut bus, &mut rq, &mut context);
-                    }
-                    let flw = FrontlightWindow::new(&mut context);
-                    rq.add(RenderData::new(flw.id(), *flw.rect(), UpdateMode::Gui));
-                    view.children_mut().push(Box::new(flw) as Box<dyn View>);
-                },
-                Event::ToggleFrontlight => {
-                    context.set_frontlight(!context.settings.frontlight);
-                    view.handle_event(&Event::ToggleFrontlight, &tx, &mut bus, &mut rq, &mut context);
-                },
                 Event::ToggleInputHistoryMenu(id, rect) => {
                     toggle_input_history_menu(view.as_mut(), id, rect, None, &mut rq, &mut context);
                 },
                 Event::ToggleNear(ViewId::KeyboardLayoutMenu, rect) => {
                     toggle_keyboard_layout_menu(view.as_mut(), rect, None, &mut rq, &mut context);
-                },
-                Event::Close(ViewId::Frontlight) => {
-                    if let Some(index) = locate::<FrontlightWindow>(view.as_ref()) {
-                        let rect = *view.child(index).rect();
-                        view.children_mut().remove(index);
-                        rq.add(RenderData::expose(rect, UpdateMode::Gui));
-                    }
                 },
                 Event::Close(id) => {
                     if let Some(index) = locate_by_id(view.as_ref(), id) {
@@ -675,15 +642,6 @@ fn main() -> Result<(), Error> {
                     rq.add(RenderData::new(dialog.id(), *dialog.rect(), UpdateMode::Gui));
                     view.children_mut().push(Box::new(dialog) as Box<dyn View>);
                 },
-                Event::Select(EntryId::SystemInfo) => {
-                    view.children_mut().retain(|child| !child.is::<Menu>());
-                    let html = sys_info_as_html();
-                    let r = Reader::from_html(context.fb.rect(), &html, None, &tx, &mut context);
-                    let mut next_view = Box::new(r) as Box<dyn View>;
-                    transfer_notifications(view.as_mut(), next_view.as_mut(), &mut rq, &mut context);
-                    history.push(view as Box<dyn View>);
-                    view = next_view;
-                },
                 Event::Select(EntryId::Rotate(n)) if n != context.display.rotation && view.might_rotate() => {
                     wait_for_all(&mut updating, &mut context);
                     if let Ok(dims) = context.fb.set_rotation(n) {
@@ -697,19 +655,6 @@ fn main() -> Result<(), Error> {
                 },
                 Event::Select(EntryId::SetButtonScheme(button_scheme)) => {
                     context.settings.button_scheme = button_scheme;
-                },
-                Event::Select(EntryId::ToggleInverted) => {
-                    context.fb.toggle_inverted();
-                    rq.add(RenderData::new(view.id(), context.fb.rect(), UpdateMode::Gui));
-                },
-                Event::Select(EntryId::TakeScreenshot) => {
-                    let name = Local::now().format("screenshot-%Y%m%d_%H%M%S.png");
-                    let msg = match context.fb.save(&name.to_string()) {
-                        Err(e) => format!("Couldn't take screenshot: {}).", e),
-                        Ok(_) => format!("Saved {}.", name),
-                    };
-                    let notif = Notification::new(msg, &tx, &mut rq, &mut context);
-                    view.children_mut().push(Box::new(notif) as Box<dyn View>);
                 },
                 Event::Notify(msg) => {
                     let notif = Notification::new(msg, &tx, &mut rq, &mut context);
@@ -766,9 +711,6 @@ fn main() -> Result<(), Error> {
         }
     }
 
-    if context.settings.frontlight {
-        context.settings.frontlight_levels = context.frontlight.levels();
-    }
 
     context.library.flush();
 

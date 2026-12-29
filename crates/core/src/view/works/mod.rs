@@ -73,7 +73,7 @@ impl Works {
                                         rect.max.x, rect.min.y + small_height + big_thickness],
                                   Event::Toggle(ViewId::SearchBar),
                                   "".to_string(),
-                                  context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight);
+                                  context.settings.time_format.clone(), &mut context.fonts, &mut context.battery);
         children.push(Box::new(top_bar) as Box<dyn View>);
 
         let y_start = rect.min.y + small_height + big_thickness;
@@ -401,7 +401,6 @@ impl Works {
     //     self.refresh_visibles(true, false, hub, &mut RenderQueue::new(), context);
 
         if let Some(top_bar) = self.child_mut(0).downcast_mut::<TopBar>() {
-            top_bar.update_frontlight_icon(&mut RenderQueue::new(), context);
             hub.send(Event::ClockTick).ok();
             hub.send(Event::BatteryTick).ok();
         }
@@ -540,13 +539,6 @@ impl View for Works {
                 self.children_mut().swap_remove(shelf_index);
                 self.update_bottom_bar(rq);
                 false
-            },
-            Event::ToggleFrontlight => {
-                if let Some(index) = locate::<TopBar>(self) {
-                    self.child_mut(index).downcast_mut::<TopBar>().unwrap()
-                        .update_frontlight_icon(rq, context);
-                }
-                true
             },
             Event::Reseed => {
                 self.reseed(hub, rq, context);
