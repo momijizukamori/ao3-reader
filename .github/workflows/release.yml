@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Attaching the zip to the release needs write access.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -17,19 +20,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes jq patchelf unzip wget zip
 
-      - name: Install the Rust target
-        run: rustup target add arm-unknown-linux-gnueabihf
+      - name: Install the Rust toolchain
+        # `crates/core` uses unstable features, so the build needs nightly.
+        run: |
+          rustup toolchain install nightly --profile minimal
+          rustup target add --toolchain nightly arm-unknown-linux-gnueabihf
 
       - name: Install the Kobo toolchain
-        # The Kobo firmware ships an older glibc than the ones targeted by the
-        # cross compilers packaged by current distributions.
-        run: |
-          wget --quiet --output-document kobo-toolchain.tar.xz \
-            https://releases.linaro.org/components/toolchain/binaries/4.9-2017.01/arm-linux-gnueabihf/gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz
-          tar -xf kobo-toolchain.tar.xz
-          echo "$PWD/gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf/bin" >> "$GITHUB_PATH"
+        # `kobo-toolchain.sh` prints the directory to add to $PATH.
+        run: echo "$(./kobo-toolchain.sh)" >> "$GITHUB_PATH"
 
       - name: Build the application
+        env:
+          RUSTUP_TOOLCHAIN: nightly
         run: ./build.sh
 
       - name: Package the application
