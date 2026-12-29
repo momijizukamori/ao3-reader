@@ -39,8 +39,8 @@ No, but you're welcome to fork this and do it yourself! The changes I've already
 ## Using Ao3 Reader
 ### Setup
 1. Connect your Kobo device to the computer
-2. Download the [install file for AO3Reader](https://seam.rip/ao3reader/OCP-ao3reader-0.1.0.zip)
-3. Unzip into the root of the Kobo (KOBOeReader drive) - this creates `.adds/ao3reader/`
+2. Download the [install file for AO3Reader](https://seam.rip/ao3reader/ao3reader-0.1.0.zip)
+3. Unzip into the root of the Kobo (KOBOeReader drive) - this creates `.adds/ao3reader/` and `.adds/nm/`
 4. Add the following lines to the .kobo/Kobo/Kobo eReader.conf file
 ```
 [FeatureSettings]
@@ -54,12 +54,7 @@ ExcludeSyncFolders=(\\.(?!kobo|adobe).+|([^.][^/]*/)+\\..+)
     * [Optional] Setup favorite tags
         * On the line that looks like ```faves=[]```, add any favorite tags in the form ```["Tag Name", "Tag URL"]```, with individual tags seperated by commas
     * Note: Although both login and tags are optional because the reader will still technically work, the current beta does not provide a way to look up an arbitrary tag. If you do neither, you will just get a blank screen with no way to read any works
-6. Set up a launcher. AO3 Reader ships on its own and doesn't bundle one, so use whichever launcher your device already has:
-    * If you use [NickelMenu](https://github.com/geek1011/NickelMenu), copy `contrib/NickelMenu/ao3reader` from this repository into `.adds/nm/` on your device, or add the same line to your existing NickelMenu configuration:
-```
-menu_item :main :Ao3Reader :cmd_spawn :quiet:/mnt/onboard/.adds/ao3reader/ao3reader.sh
-```
-    * Any other launcher that runs `/mnt/onboard/.adds/ao3reader/ao3reader.sh` will work too.
+6. Set up a launcher. The zip doesn't bundle a launcher, but it ships a [NickelMenu](https://github.com/geek1011/NickelMenu) menu entry at `.adds/nm/ao3reader`, so the AO3Reader entry appears automatically once NickelMenu is installed. Any other launcher that runs `/mnt/onboard/.adds/ao3reader/ao3reader.sh` works too.
 7. Eject your Kobo
 
 ## Developing with Docker
