@@ -4,22 +4,22 @@ This project aims to create a eink-friendly view of Archive of Our Own for Kobo 
 This has only been tested on recent versions of Ubuntu Linux, and will probably need testing for other distros and OSes
 
 - Install rustup: `curl https://sh.rustup.rs -sSf | sh`
+- Install a nightly toolchain, which the build requires: `rustup toolchain install nightly`
 ### Building for Kobos
 - Install the correct architecture target for cross-compiling `rustup target add arm-unknown-linux-gnueabihf`
 - Install the Kobo toolchain. This is necessary because the Kobo firmware uses older versions of libc than are usually shipped in repositories.
     - Kobo has their build files [available on Github](https://github.com/kobolabs/Kobo-Reader/), but the toolchains require either complex magic with the GitHub API, or cloning the entire (extremely large) repo, because they're in LFS storage.
-    - Instead, you can download the toolchain files [from Linaro](https://releases.linaro.org/components/toolchain/binaries/4.9-2017.01/arm-linux-gnueabihf/) - `gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz` is the correct toolchain for building on modern amd64 Linux systems
-    - extract the contents of the tar, and add it to the start of your system path.
+    - Linaro has retired its release server, so `gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf` (the toolchain that works for building on modern amd64 Linux systems) is no longer downloadable from there; the [Armbian mirror](https://dl.armbian.com/_toolchain/) still hosts it.
+    - `./kobo-toolchain.sh` downloads it from that mirror into `kobo-build/` (verifying the archive against a pinned hash) and prints the directory to add to the start of your system path.
         ```
-        tar -xf gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz
-        mv gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf kobo-build
-        export PATH="$(pwd)/kobo-build/bin:$PATH"
+        export PATH="$(./kobo-toolchain.sh):$PATH"
         ```
 - Run `./build.sh` to build a binary suitable for Kobos
     - By default, this pulls pre-built copies of necessary libraries from the upstream Plato project
     - If these do not work, you can recompile local copies by running `./build.sh slow`. 
     - Run `./dist.sh` to assemble the `dist/` package, and `./bundle.sh` to wrap it into an installable `ao3reader-<version>.zip`
     - Releases are built by `.github/workflows/release.yml`, which produces the installable `ao3reader-<version>.zip`
+- To reproduce the release build locally in a container that mirrors the workflow's environment (requires Docker), run `./containers/development.sh build-release`; it runs `./build.sh`, `./dist.sh` and `./bundle.sh` in the current checkout (mounted into the container) and leaves `ao3reader-<version>.zip` there.
 
 ### Running the emulator
 - You will need system installs of all the libraries that the reader uses - MuPDF 1.23.11, FreeType, HarfBuzz, libpng, libjpeg, and Gumbo - along with SDL2, which only the emulator uses, along with their development headers.

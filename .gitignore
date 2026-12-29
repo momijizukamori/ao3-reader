@@ -21,3 +21,4 @@
 !/thirdparty/*/*kobo*
 *.kate-swp
 *TestSettings.toml
+/kobo-build
