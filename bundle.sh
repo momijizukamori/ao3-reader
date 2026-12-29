@@ -3,12 +3,13 @@
 set -e
 
 # Wrap the `dist` tree into an installable archive: unzipping it at the root of
-# a Kobo device drops the reader into `.adds/ao3reader`.
+# a Kobo device drops the reader into `.adds/ao3reader`, with its NickelMenu
+# menu entry in `.adds/nm/`.
 #
-# NickelMenu is deliberately *not* bundled: it's a third-party application the
-# reader doesn't need. Users who want a home menu entry can install NickelMenu
-# themselves and copy `contrib/NickelMenu/ao3reader` into `.adds/nm/` on their
-# device.
+# NickelMenu itself is deliberately *not* bundled: it's a third-party
+# application the reader doesn't need, and `.adds/nm/` is inert without it.
+# Shipping the menu entry means the launcher shows up as soon as NickelMenu is
+# installed, with no manual copying.
 
 [ -d dist ] || ./dist.sh
 
@@ -16,7 +17,8 @@ rm -Rf bundle
 
 AO3R_VERSION=$(cargo pkgid -p ao3reader | cut -d '#' -f 2)
 
-mkdir -p bundle/.adds
+mkdir -p bundle/.adds/nm
+cp contrib/NickelMenu/* bundle/.adds/nm/
 mv dist bundle/.adds/ao3reader
 
 (

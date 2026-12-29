@@ -35,7 +35,7 @@ rustup target add arm-unknown-linux-gnueabihf
 
 ```sh
 ./dist.sh
-./bundle.sh # wraps `dist/` into an installable `.adds/ao3reader` zip
+./bundle.sh # wraps `dist/` and the NickelMenu menu entry into an installable zip
 ```
 
 ## Release

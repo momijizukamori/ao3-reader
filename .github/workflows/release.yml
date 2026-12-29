@@ -34,7 +34,8 @@ jobs:
 
       - name: Package the application
         # `dist.sh` assembles the `dist/` tree, `bundle.sh` wraps it into an
-        # installable `.adds/ao3reader` zip.
+        # installable zip with the reader in `.adds/ao3reader` and its
+        # NickelMenu menu entry in `.adds/nm/`.
         run: |
           ./dist.sh
           ./bundle.sh
