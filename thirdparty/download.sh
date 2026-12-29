@@ -14,7 +14,6 @@ declare -A urls=(
 	["harfbuzz"]="https://github.com/harfbuzz/harfbuzz/archive/8.4.0.tar.gz"
 	# Documents
 	["gumbo"]="https://github.com/google/gumbo-parser/archive/v0.10.1.tar.gz"
-	["djvulibre"]="http://downloads.sourceforge.net/djvu/djvulibre-3.5.28.tar.gz"
 	["mupdf"]="https://mupdf.com/downloads/archive/mupdf-1.23.11-source.tar.gz"
 )
 
