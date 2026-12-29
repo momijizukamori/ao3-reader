@@ -1,13 +1,8 @@
 selected-library = 0
 keyboard-layout = "English"
-frontlight = true
 wifi = false
-inverted = false
-sleep-cover = true
 auto-share = false
 button-scheme = "natural"
-auto-suspend = 30.0
-auto-power-off = 3.0
 time-format = "%H:%M"
 date-format = "%A, %B %-d, %Y"
 external-urls-queue = "bin/article_fetcher/urls.txt"

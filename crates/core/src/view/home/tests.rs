@@ -23,7 +23,7 @@ fn WHEN_createTopBarIsCalled_THEN_aTopBarIsAddedToChildren() {
     // WHEN create_top_bar is called
     let mut home = Home::new_empty(rect![0, 0, 600, 800]);
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
-    home.create_top_bar("%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(), &mut battery, true);
+    home.create_top_bar("%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(), &mut battery);
     // THEN a top bar is added to children
     assert_eq!(home.children.len(), 1);
     assert_eq!(home.children[0].rect(), &rect![0, 0, 600, 68]);
@@ -64,7 +64,7 @@ fn GIVEN_loggedInUser_WHEN_homeNewIsCalled_THEN_aHomePageWithTheStandardChildren
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
 
     // THEN a home with the standard children plus a marked for later fave is called
     assert_eq!(locate::<Filler>(&home).unwrap(), 0);
@@ -81,7 +81,7 @@ fn WHEN_openSearchBarIsCalled_THEN_aSearchBarAndAKeyboardAreCreated() {
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     // WHEN open_search_bar() is called
@@ -101,7 +101,7 @@ fn GIVEN_anOpenSearchBar_WHEN_closeSearchBarIsCalled_THEN_noSearchBarExists() {
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);
@@ -121,7 +121,7 @@ fn WHEN_handleSearchEventsIsCalledWithEventToggleSearchBar_THEN_aSearchBarAndAKe
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     let (tx, _rx) = mpsc::channel();
@@ -142,7 +142,7 @@ fn GIVEN_anOpenSearchBar_WHEN_handleSearchEventsIsCalledWithEventToggleSearchBar
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);
@@ -164,7 +164,7 @@ fn GIVEN_anOpenSearchBar_WHEN_handleSearchEventsIsCalledWithEventCloseSearchBar_
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);
@@ -186,7 +186,7 @@ fn GIVEN_anOpenSearchBar_WHEN_handleSearchEventsIsCalledWithEventSubmitSiteTextS
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);
@@ -216,7 +216,7 @@ fn GIVEN_anOpenSearchBar_WHEN_handleSearchEventsIsCalledWithEventSubmitSiteTextS
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);
@@ -241,7 +241,7 @@ fn GIVEN_anOpenSearchBar_WHEN_handleSearchEventsIsCalledWithEventFocus_THEN_focu
     let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
     let mut rq = RenderQueue::new();
     let mut home = Home::new(rect![0, 0, 600, 800], &mut rq, "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                &mut battery, true, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
+                                &mut battery, true, &vec![("Test Fave".to_string(), Url::parse("https://fakeo3.org/tags/super-fake").expect("Test URL"))]);
     let mut keyboard_layouts = BTreeMap::new();
     keyboard_layouts.insert("test_keyboard".to_string(), Layout::default());
     home.open_search_bar(&keyboard_layouts, "test_keyboard".to_string(), &mut rq);

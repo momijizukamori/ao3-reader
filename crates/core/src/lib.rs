@@ -9,7 +9,6 @@ mod color;
 pub mod device;
 pub mod framebuffer;
 pub mod frontlight;
-pub mod lightsensor;
 pub mod battery;
 pub mod input;
 pub mod helpers;
@@ -27,6 +26,7 @@ pub mod gesture;
 mod ao3_metadata;
 pub mod http;
 pub mod html;
+pub mod nickel_conf;
 
 pub use anyhow;
 pub use fxhash;

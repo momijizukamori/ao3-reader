@@ -21,7 +21,6 @@ use crate::battery::{Battery, Status};
 pub const MENU_ACTION: &str = "menu_action";
 pub const CLOCK: &str = "clock";
 pub const BATTERY: &str = "battery";
-pub const FRONTLIGHT: &str = "frontlight";
 pub const MENU: &str = "menu";
 pub const TITLE: &str = "title";
 pub const BORDER: &str = "border";
@@ -54,7 +53,7 @@ impl TopBar {
         }
     }
     pub fn new(parent_rect: Rectangle, root_event: Event, title: String,
-               format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>, frontlight: bool) -> TopBar {
+               format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>) -> TopBar {
         let mut top_bar = TopBar::new_empty(parent_rect);
 
         // Left aligned items
@@ -63,7 +62,6 @@ impl TopBar {
         // Right aligned items
         top_bar.create_clock(format, fonts);
         top_bar.create_battery(battery);
-        top_bar.create_frontlight(frontlight);
         top_bar.create_menu();
 
         // Note: title needs to be declared last, because it takes up the remaining space
@@ -108,17 +106,6 @@ impl TopBar {
         self.children.push(Box::new(battery_widget) as Box<dyn View>);
     }
 
-    fn create_frontlight(&mut self, has_frontlight: bool) {
-        let name = if has_frontlight { "frontlight" } else { "frontlight-disabled" };
-        let frontlight_rect = rect![
-            self.rect.max.x - (self.content_height * 2), self.rect.min.y,
-            self.rect.max.x - (self.content_height), self.rect.min.y + self.content_height];
-        let frontlight_icon = Icon::new(name, frontlight_rect,
-                                        Event::Show(ViewId::Frontlight));
-
-        self.children_lookup.insert(FRONTLIGHT.to_string(), self.children.len());
-        self.children.push(Box::new(frontlight_icon) as Box<dyn View>);
-    }
 
     fn create_menu(&mut self) {
         let menu_rect = rect![
@@ -180,21 +167,7 @@ impl TopBar {
         }
     }
 
-    pub fn update_frontlight_icon(&mut self, rq: &mut RenderQueue, context: &mut Context) {
-        self.context_free_update_frontlight_icon(rq, context.settings.frontlight);
-    }
 
-    pub fn context_free_update_frontlight_icon(&mut self, rq: &mut RenderQueue, frontlight: bool) {
-        match self.children_lookup.get(FRONTLIGHT) {
-            Some(index) => {
-                let name = if frontlight { "frontlight" } else { "frontlight-disabled" };
-                let icon = self.child_mut(*index).downcast_mut::<Icon>().unwrap();
-                icon.name = name.to_string();
-                rq.add(RenderData::new(icon.id(), *icon.rect(), UpdateMode::Gui));
-            },
-            None => ()
-        }
-    }
 
     pub fn update_clock_label(&mut self, rq: &mut RenderQueue) {
         match self.children_lookup.get(CLOCK) {
@@ -219,7 +192,6 @@ impl TopBar {
     }
 
     pub fn reseed(&mut self, rq: &mut RenderQueue, context: &mut Context) {
-        self.update_frontlight_icon(rq, context);
         self.update_clock_label(rq);
         self.update_battery_widget(rq, context);
     }
@@ -357,38 +329,6 @@ mod tests {
 
     #[test]
     #[allow(non_snake_case)]
-    fn WHEN_createFrontLightIsCalledWithLight_THEN_aRightAlignedFrontlightIconIsCreated() {
-        // WHEN create_frontlight is called
-        let width = 300;
-        let height = 600;
-        let content_height = 67;
-        let mut top_bar = TopBar::new_empty(rect![0, 0, width, height]);
-        top_bar.create_frontlight(true);
-        // THEN a right-aligned Frontlight Icon is created
-        assert_eq!(top_bar.children.len(), 1);
-        assert_eq!(top_bar.children[0].rect(), &rect![width-((content_height)*2), 0, width-content_height, content_height]);
-        let icon = top_bar.child_mut(0).downcast_mut::<Icon>().unwrap();
-        assert_eq!(icon.name, "frontlight");
-    }
-
-    #[test]
-    #[allow(non_snake_case)]
-    fn WHEN_createFrontLightIsCalledWithoutLight_THEN_aRightAlignedDisabledFrontlightIconIsCreated() {
-        // WHEN create_frontlight is called
-        let width = 300;
-        let height = 600;
-        let content_height = 67;
-        let mut top_bar = TopBar::new_empty(rect![0, 0, width, height]);
-        top_bar.create_frontlight(false);
-        // THEN a right-aligned Disabled Frontlight Icon is created
-        assert_eq!(top_bar.children.len(), 1);
-        assert_eq!(top_bar.children[0].rect(), &rect![width-((content_height)*2), 0, width-content_height, content_height]);
-        let icon = top_bar.child_mut(0).downcast_mut::<Icon>().unwrap();
-        assert_eq!(icon.name, "frontlight-disabled");
-    }
-
-    #[test]
-    #[allow(non_snake_case)]
     fn WHEN_createMenuIsCalled_THEN_aRightAlignedMenuIconIsCreated() {
         // WHEN create_menu is called
         let width = 300;
@@ -458,47 +398,15 @@ mod tests {
         let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
         let top_bar = TopBar::new(rect![0, 0, 600, 800], Event::Back, "Test Title".to_string(),
                                  "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                  &mut battery, true);
+                                  &mut battery);
         // THEN a top bar with the standard children is called
         assert_eq!(top_bar.children_lookup, HashMap::from([
             (MENU_ACTION.to_string(), 0usize),
             (CLOCK.to_string(), 1usize),
             (BATTERY.to_string(), 2usize),
-            (FRONTLIGHT.to_string(), 3usize),
-            (MENU.to_string(), 4usize),
-            (TITLE.to_string(), 5usize),
-            (BORDER.to_string(), 6usize)
+            (MENU.to_string(), 3usize),
+            (TITLE.to_string(), 4usize),
+            (BORDER.to_string(), 5usize)
         ]));
-    }
-
-    #[test]
-    #[allow(non_snake_case)]
-    fn GIVEN_aStandardTopBar_WHEN_updateFrontlightIconIsCalled_THEN_noneOfTheChildrenAreChanged() {
-        // GIVEN a standard TopBar
-        let mut battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
-        let mut top_bar = TopBar::new(rect![0, 0, 600, 800], Event::Back, "Test Title".to_string(),
-                                 "%H:%M".to_string(), &mut Fonts::load_with_prefix("../../").unwrap(),
-                                  &mut battery, true);
-        let mut rq = RenderQueue::new();
-        // WHEN update_frontlight_icon is called
-        top_bar.context_free_update_frontlight_icon(&mut rq, true);
-        // THEN none of the children are changed
-        assert_eq!(top_bar.children_lookup, HashMap::from([
-            (MENU_ACTION.to_string(), 0usize),
-            (CLOCK.to_string(), 1usize),
-            (BATTERY.to_string(), 2usize),
-            (FRONTLIGHT.to_string(), 3usize),
-            (MENU.to_string(), 4usize),
-            (TITLE.to_string(), 5usize),
-            (BORDER.to_string(), 6usize)
-        ]));
-        let menu_action = top_bar.child_mut(0).downcast_mut::<Icon>().unwrap();
-        assert_eq!(menu_action.name, "back");
-        let _clock = top_bar.child_mut(1).downcast_mut::<Clock>().unwrap();
-        let _battery = top_bar.child_mut(2).downcast_mut::<BatteryWidget>().unwrap();
-        let frontlight = top_bar.child_mut(3).downcast_mut::<Icon>().unwrap();
-        assert_eq!(frontlight.name, "frontlight");
-        let menu = top_bar.child_mut(4).downcast_mut::<Icon>().unwrap();
-        assert_eq!(menu.name, "menu");
     }
 }

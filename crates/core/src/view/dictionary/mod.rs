@@ -101,7 +101,7 @@ impl Dictionary {
                                         rect.max.x, rect.min.y + small_height - small_thickness],
                                   Event::Back,
                                   "Dictionary".to_string(),
-                                  context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight);
+                                  context.settings.time_format.clone(), &mut context.fonts, &mut context.battery);
         children.push(Box::new(top_bar) as Box<dyn View>);
 
         // Search is ~ small_height tall

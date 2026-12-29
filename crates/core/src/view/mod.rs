@@ -29,9 +29,6 @@ pub mod dialog;
 pub mod overlay;
 pub mod notification;
 pub mod intermission;
-pub mod frontlight;
-pub mod presets_list;
-pub mod preset;
 pub mod menu;
 pub mod menu_entry;
 pub mod clock;
@@ -47,7 +44,6 @@ pub mod textlabel;
 pub mod text;
 pub mod works;
 pub mod tag;
-//pub mod htmlview;
 
 use std::ops::{Deref, DerefMut};
 use std::time::{Instant, Duration};
@@ -371,7 +367,6 @@ pub enum Event {
     Finished,
     ClockTick,
     BatteryTick,
-    ToggleFrontlight,
     Load(PathBuf),
     LoadPreset(usize),
     Scroll(i32),
@@ -431,7 +426,6 @@ pub enum ViewId {
     SearchTargetMenu,
     InputHistoryMenu,
     KeyboardLayoutMenu,
-    Frontlight,
     Dictionary,
     FontSizeMenu,
     TextAlignMenu,
@@ -549,7 +543,6 @@ pub enum EntryKind {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum EntryId {
     About,
-    SystemInfo,
     LoadLibrary(usize),
     Load(PathBuf),
     Flush,
@@ -606,7 +599,6 @@ pub enum EntryId {
     ToggleShowHidden,
     ToggleFuzzy,
     Export(ExportFormat),
-    ToggleInverted,
     ToggleDithered,
     ToggleWifi,
     Rotate(i8),
@@ -617,8 +609,6 @@ pub enum EntryId {
     ReloadDictionaries,
     New,
     Refresh,
-    TakeScreenshot,
-    Reboot,
     Quit,
 }
 

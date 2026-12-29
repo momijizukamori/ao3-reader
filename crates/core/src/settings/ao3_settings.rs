@@ -17,7 +17,6 @@ pub struct Ao3Settings {
     pub login_cookie: Option<String>,
     pub faves: Vec<(String, Url)>,
     pub work_display: WorkView,
-    pub screenshot_button: bool,
     pub export_dir: PathBuf
 }
 
@@ -54,7 +53,6 @@ impl Default for Ao3Settings {
             login_cookie: None,
             faves: Vec::new(),
             work_display: WorkView::Short,
-            screenshot_button: false,
             export_dir: PathBuf::from(DEFAULT_EXPORT_DIR)
         }
     }

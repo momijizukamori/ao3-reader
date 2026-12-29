@@ -52,12 +52,12 @@ impl Home {
 
 
     pub fn new(rect: Rectangle, rq: &mut RenderQueue,
-               format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>, frontlight: bool, logged_in: bool, faves: &Vec<(String, Url)>) -> Home {
+               format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>, logged_in: bool, faves: &Vec<(String, Url)>) -> Home {
         let mut home = Home::new_empty(rect);
 
         home.create_background();
 
-        home.create_top_bar(format, fonts, battery, frontlight);
+        home.create_top_bar(format, fonts, battery);
         let top_bar = &home.children[rlocate::<TopBar>(&home).unwrap()];
 
         // TODO add login/logged in section
@@ -96,11 +96,11 @@ impl Home {
         self.children.push(Box::new(bg) as Box<dyn View>);
     }
 
-    fn create_top_bar(&mut self, format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>, frontlight: bool) {
+    fn create_top_bar(&mut self, format: String, fonts: &mut Fonts, battery: &mut Box<dyn Battery>) {
         let top_bar = TopBar::new(self.rect,
                                   Event::Toggle(ViewId::SearchBar),
                                   "Favorite Tags".to_string(),
-                                  format, fonts, battery, frontlight);
+                                  format, fonts, battery);
         self.children.push(Box::new(top_bar) as Box<dyn View>);
     }
 
@@ -195,7 +195,6 @@ impl Home {
 
     fn reseed(&mut self, hub: &Hub, rq: &mut RenderQueue, context: &mut Context) {
             if let Some(top_bar) = self.child_mut(1).downcast_mut::<TopBar>() {
-                top_bar.update_frontlight_icon(&mut RenderQueue::new(), context);
                 hub.send(Event::ClockTick).ok();
                 hub.send(Event::BatteryTick).ok();
             }
@@ -248,13 +247,6 @@ impl View for Home {
         match *evt {
             Event::Reseed => {
                 self.reseed(hub, rq, context);
-                true
-            },
-            Event::ToggleFrontlight => {
-                if let Some(index) = locate::<TopBar>(self) {
-                    self.child_mut(index).downcast_mut::<TopBar>().unwrap()
-                        .update_frontlight_icon(rq, context);
-                }
                 true
             },
             Event::ToggleNear(ViewId::MainMenu, rect) => {
