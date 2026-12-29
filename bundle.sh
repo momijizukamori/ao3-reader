@@ -1,42 +1,29 @@
 #! /bin/sh
 
-if [ "$#" -lt 1 ] ; then
-	printf "Usage: %s NICKEL_MENU_ARCHIVE\n" "${0##*/}" >&2
-	exit 1
-fi
+set -e
+
+# Wrap the `dist` tree into an installable archive: unzipping it at the root of
+# a Kobo device drops the reader into `.adds/ao3reader`.
+#
+# NickelMenu is deliberately *not* bundled: it's a third-party application the
+# reader doesn't need. Users who want a home menu entry can install NickelMenu
+# themselves and copy `contrib/NickelMenu/ao3reader` into `.adds/nm/` on their
+# device.
 
 [ -d dist ] || ./dist.sh
-[ -d bundle ] && rm -Rf bundle
 
-NICKEL_MENU_ARCHIVE=$1
+rm -Rf bundle
+
 AO3R_VERSION=$(cargo pkgid -p ao3reader | cut -d '#' -f 2)
 
-mkdir bundle
-cd bundle || exit 1
+mkdir -p bundle/.adds
+mv dist bundle/.adds/ao3reader
 
-if gzip -tq "$NICKEL_MENU_ARCHIVE"; then
-	ln -s "$NICKEL_MENU_ARCHIVE" KoboRoot.tgz
-else
-	unzip "$NICKEL_MENU_ARCHIVE" KoboRoot.tgz
-fi
+(
+	cd bundle || exit 1
+	zip -rq "../ao3reader-${AO3R_VERSION}.zip" .adds
+)
 
-tar -xzvf KoboRoot.tgz
-rm KoboRoot.tgz
-mv mnt/onboard/.adds .
-rm -Rf mnt
+rm -Rf bundle
 
-mv ../dist .adds/ao3reader
-zip -r ao3reader-"$AO3R_VERSION".zip .adds
-
-cp ../contrib/NickelMenu/* .adds/nm
-
-mkdir .kobo
-tar -czvf .kobo/KoboRoot.tgz usr
-rm -Rf usr
-
-FIRMWARE_VERSION=$(basename "$FIRMWARE_ARCHIVE" .zip)
-FIRMWARE_VERSION=${FIRMWARE_VERSION##*-}
-
-
-zip -r ao3reader-bundle-"$AO3R_VERSION".zip .adds .kobo
-rm -Rf .adds .kobo
+printf 'Created ao3reader-%s.zip.\n' "$AO3R_VERSION"
