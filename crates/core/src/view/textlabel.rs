@@ -4,7 +4,7 @@ use super::{View, Event, Hub, Bus, Id, ID_FEEDER, RenderQueue, RenderData, Align
 use crate::gesture::GestureEvent;
 use crate::framebuffer::{Framebuffer, UpdateMode};
 use crate::geom::Rectangle;
-use crate::color::{TEXT_NORMAL, TEXT_INVERTED_HARD};
+use crate::color::{Color, TEXT_NORMAL, TEXT_INVERTED_HARD};
 use crate::context::Context;
 use crate::input::{DeviceEvent, FingerStatus};
 
@@ -13,7 +13,7 @@ pub struct TextLabel {
     id: Id,
     rect: Rectangle,
     children: Vec<Box<dyn View>>,
-    background: u8,
+    background: Color,
     pub text: String,
     align: Align,
     font: Style,
@@ -44,7 +44,7 @@ impl TextLabel {
         self
     }
 
-   pub fn background(mut self, background: u8) -> TextLabel {
+   pub fn background(mut self, background: Color) -> TextLabel {
         self.background = background;
         self
     }

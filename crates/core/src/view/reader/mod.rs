@@ -30,6 +30,7 @@ use crate::view::{SMALL_BAR_HEIGHT, BIG_BAR_HEIGHT, THICKNESS_MEDIUM};
 use crate::unit::{scale_by_dpi, mm_to_px};
 use crate::device::CURRENT_DEVICE;
 use crate::helpers::AsciiExtension;
+use crate::http::{self, ExportFormat};
 use crate::font::Fonts;
 use crate::font::family_names;
 use self::margin_cropper::{MarginCropper, BUTTON_DIAMETER};
@@ -51,7 +52,7 @@ use crate::view::overlay::chapters::Chapters;
 // use crate::view::overlay::works::WorksOverlay;
 // use crate::view::works::work::{Work, WorkView};
 // use crate::settings::{guess_frontlight, FinishedAction, SouthEastCornerAction};
-use crate::settings::{guess_frontlight, FinishedAction, SouthEastCornerAction, BottomRightGestureAction, SouthStripAction, WestStripAction, EastStripAction};
+use crate::settings::{FinishedAction, SouthEastCornerAction, BottomRightGestureAction, SouthStripAction, WestStripAction, EastStripAction};
 use crate::settings::{DEFAULT_FONT_FAMILY, DEFAULT_TEXT_ALIGN, DEFAULT_LINE_HEIGHT, DEFAULT_MARGIN_WIDTH};
 use crate::settings::{HYPHEN_PENALTY, STRETCH_TOLERANCE};
 use crate::frontlight::LightLevels;
@@ -220,7 +221,7 @@ fn scaling_factor(rect: &Rectangle, cropping_margin: &Margin, screen_margin_widt
 
 fn build_pixmap(rect: &Rectangle, doc: &mut dyn Document, location: usize) -> (Pixmap, usize) {
     let scale = scaling_factor(rect, &Margin::default(), 0, doc.dims(location).unwrap(), ZoomMode::FitToPage);
-    doc.pixmap(Location::Exact(location), scale).unwrap()
+    doc.pixmap(Location::Exact(location), scale, CURRENT_DEVICE.color_samples()).unwrap()
 }
 
 fn find_cut(frame: &Rectangle, y_pos: i32, scale: f32, dir: LinearDir, lines: &[BoundedText]) -> Option<i32> {
@@ -579,7 +580,7 @@ impl Reader {
         let dims = doc.dims(location).unwrap_or((3.0, 4.0));
         let screen_margin_width = self.view_port.margin_width;
         let scale = scaling_factor(&self.rect, &cropping_margin, screen_margin_width, dims, self.view_port.zoom_mode);
-        if let Some((pixmap, _)) = doc.pixmap(Location::Exact(location), scale) {
+        if let Some((pixmap, _)) = doc.pixmap(Location::Exact(location), scale, CURRENT_DEVICE.color_samples()) {
             let frame = rect![(cropping_margin.left * pixmap.width as f32).ceil() as i32,
                               (cropping_margin.top * pixmap.height as f32).ceil() as i32,
                               ((1.0 - cropping_margin.right) * pixmap.width as f32).floor() as i32,
@@ -588,7 +589,7 @@ impl Reader {
         } else {
             let width = (dims.0 as f32 * scale).max(1.0) as u32;
             let height = (dims.1 as f32 * scale).max(1.0) as u32;
-            let pixmap = Pixmap::empty(width, height);
+            let pixmap = Pixmap::empty(width, height, CURRENT_DEVICE.color_samples());
             let frame = pixmap.rect();
             self.cache.insert(location, Resource { pixmap, frame, scale });
         }
@@ -1626,7 +1627,7 @@ impl Reader {
                                             self.rect.min.y + small_height + big_thickness],
                                       Event::Back,
                                       self.info.title(),
-                                      context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight);
+                                      context.settings.time_format.clone(), &mut context.fonts, &mut context.battery);
 
             self.children.insert(index, Box::new(top_bar) as Box<dyn View>);
             index += 1;
@@ -1980,6 +1981,17 @@ impl Reader {
                                              EntryId::ToggleDithered,
                                              context.fb.dithered()));
 
+            {
+                let doc = self.doc.lock().unwrap();
+                if doc.ao3_meta().id != "0" {
+                    entries.push(EntryKind::Separator);
+                    entries.push(EntryKind::Command("Export EPUB".to_string(),
+                                                    EntryId::Export(ExportFormat::Epub)));
+                    entries.push(EntryKind::Command("Export HTML".to_string(),
+                                                    EntryId::Export(ExportFormat::Html)));
+                }
+            }
+
             let mut title_menu = Menu::new(rect, ViewId::TitleMenu, MenuKind::DropDown, entries, context);
             title_menu.child_mut(1)
                       .downcast_mut::<MenuEntry>().unwrap()
@@ -2274,6 +2286,32 @@ impl Reader {
             rq.add(RenderData::new(search_menu.id(), *search_menu.rect(), UpdateMode::Gui));
             self.children.push(Box::new(search_menu) as Box<dyn View>);
         }
+    }
+
+    /// Exports the work we're reading to the configured directory, off the UI thread.
+    fn export(&self, format: ExportFormat, hub: &Hub, context: &mut Context) {
+        let work = self.doc.lock().unwrap().ao3_meta();
+        if work.id == "0" {
+            hub.send(Event::Notify("Can't export this work: no usable id.".to_string())).ok();
+            return;
+        }
+
+        let client = context.client.clone_handle();
+        let dir = context.settings.ao3.export_dir.clone();
+        let hub2 = hub.clone();
+
+        thread::spawn(move || {
+            let message = match http::export_work(&client, &work, format, &dir) {
+                Ok(path) => {
+                    let name = path.file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_else(|| path.display().to_string());
+                    format!("Exported {} as {}", format.label(), name)
+                },
+                Err(e) => format!("{} export failed: {}", format.label(), e),
+            };
+            hub2.send(Event::Notify(message)).ok();
+        });
     }
 
     fn set_font_size(&mut self, font_size: f32, hub: &Hub, rq: &mut RenderQueue, context: &mut Context) {
@@ -2939,28 +2977,8 @@ impl View for Reader {
                         BottomRightGestureAction::ToggleDithered => {
                             hub.send(Event::Select(EntryId::ToggleDithered)).ok();
                         },
-                        BottomRightGestureAction::ToggleInverted => {
-                            hub.send(Event::Select(EntryId::ToggleInverted)).ok();
-                        },
                     },
-                    DiagDir::SouthWest => {
-                        if context.settings.frontlight_presets.len() > 1 {
-                            if context.settings.frontlight {
-                                let lightsensor_level = if CURRENT_DEVICE.has_lightsensor() {
-                                    context.lightsensor.level().ok()
-                                } else {
-                                    None
-                                };
-                                if let Some(ref frontlight_levels) = guess_frontlight(lightsensor_level, &context.settings.frontlight_presets) {
-                                    let LightLevels { intensity, warmth } = *frontlight_levels;
-                                    context.frontlight.set_intensity(intensity);
-                                    context.frontlight.set_warmth(warmth);
-                                }
-                            }
-                        } else {
-                            hub.send(Event::ToggleFrontlight).ok();
-                        }
-                    },
+                    DiagDir::SouthWest => (), 
                 };
                 true
             },
@@ -3957,6 +3975,10 @@ impl View for Reader {
                 }
                 true
             },
+            Event::Select(EntryId::Export(format)) => {
+                self.export(format, hub, context);
+                true
+            },
             Event::Select(EntryId::SetZoomMode(zoom_mode)) => {
                 self.set_zoom_mode(zoom_mode, true, hub, rq, context);
                 true
@@ -4042,19 +4064,8 @@ impl View for Reader {
                 }
                 true
             },
-            Event::Select(EntryId::ToggleInverted) => {
-                self.update_noninverted_regions(!context.fb.inverted());
-                false
-            },
             Event::Reseed => {
                 self.reseed(rq, context);
-                true
-            },
-            Event::ToggleFrontlight => {
-                if let Some(index) = locate::<TopBar>(self) {
-                    self.child_mut(index).downcast_mut::<TopBar>().unwrap()
-                        .update_frontlight_icon(rq, context);
-                }
                 true
             },
             Event::Device(DeviceEvent::Button { code: ButtonCode::Home, status: ButtonStatus::Pressed, .. }) => {
@@ -4063,7 +4074,6 @@ impl View for Reader {
                 true
             },
             Event::Select(EntryId::Quit) |
-            Event::Select(EntryId::Reboot) |
             Event::Back |
             Event::Suspend => {
                 self.quit(context);

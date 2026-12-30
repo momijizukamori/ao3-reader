@@ -21,13 +21,13 @@ cp libs/libjbig2dec.so dist/libs/libjbig2dec.so.0
 cp libs/libfreetype.so dist/libs/libfreetype.so.6
 cp libs/libharfbuzz.so dist/libs/libharfbuzz.so.0
 
-cp libs/libgumbo.so dist/libs/libgumbo.so.1
-cp libs/libdjvulibre.so dist/libs/libdjvulibre.so.21
+cp libs/libgumbo.so dist/libs/libgumbo.so.2
 cp libs/libmupdf.so dist/libs
 
 cp -R hyphenation-patterns dist
 cp -R keyboard-layouts dist
-cp -R bin dist
+mkdir dist/bin
+cp -R bin/utils dist/bin
 cp -R scripts dist
 cp -R icons dist
 cp -R resources dist

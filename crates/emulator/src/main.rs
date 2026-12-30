@@ -21,14 +21,12 @@ use sdl2::rect::Point as SdlPoint;
 use sdl2::rect::Rect as SdlRect;
 use ao3reader_core::framebuffer::{Framebuffer, UpdateMode};
 use ao3reader_core::input::{DeviceEvent, FingerStatus, ButtonCode, ButtonStatus};
-use ao3reader_core::document::sys_info_as_html;
 use ao3reader_core::view::{View, Event, ViewId, EntryId, AppCmd, EntryKind};
 use ao3reader_core::view::{process_render_queue, wait_for_all, handle_event, RenderQueue, RenderData};
 use ao3reader_core::view::home::Home;
 use ao3reader_core::view::reader::Reader;
 use ao3reader_core::view::notification::Notification;
 use ao3reader_core::view::dialog::Dialog;
-use ao3reader_core::view::frontlight::FrontlightWindow;
 use ao3reader_core::view::menu::{Menu, MenuKind};
 use ao3reader_core::view::intermission::Intermission;
 use ao3reader_core::view::dictionary::Dictionary;
@@ -47,6 +45,7 @@ use ao3reader_core::png;
 use reqwest::blocking::Client;
 use reqwest::redirect::Policy;
 use reqwest::StatusCode;
+use ao3reader_core::color::Color;
 
 pub const APP_NAME: &str = "AO3 Reader";
 const DEFAULT_ROTATION: i8 = 1;
@@ -96,13 +95,15 @@ fn code_from_key(key: Scancode) -> Option<ButtonCode> {
 struct FBCanvas(WindowCanvas);
 
 impl Framebuffer for FBCanvas {
-    fn set_pixel(&mut self, x: u32, y: u32, color: u8) {
-        self.0.set_draw_color(SdlColor::RGB(color, color, color));
+    fn set_pixel(&mut self, x: u32, y: u32, color: Color) {
+        let [red, green, blue] = color.rgb();
+        self.0.set_draw_color(SdlColor::RGB(red, green, blue));
         self.0.draw_point(SdlPoint::new(x as i32, y as i32)).unwrap();
     }
 
-    fn set_blended_pixel(&mut self, x: u32, y: u32, color: u8, alpha: f32) {
-        self.0.set_draw_color(SdlColor::RGBA(color, color, color, (alpha * 255.0) as u8));
+    fn set_blended_pixel(&mut self, x: u32, y: u32, color: Color, alpha: f32) {
+        let [red, green, blue] = color.rgb();
+        self.0.set_draw_color(SdlColor::RGBA(red, green, blue, (alpha * 255.0) as u8));
         self.0.draw_point(SdlPoint::new(x as i32, y as i32)).unwrap();
     }
 
@@ -116,7 +117,11 @@ impl Framebuffer for FBCanvas {
                 for x in rect.min.x..rect.max.x {
                     let u = (x - rect.min.x) as u32;
                     let addr = 3 * (v * width + u);
-                    let color = 255 - data[addr as usize];
+                    let red = data[addr as usize];
+                    let green = data[(addr+1) as usize];
+                    let blue = data[(addr+2) as usize];
+                    let mut color = Color::Rgb(red, green, blue);
+                    color.invert();
                     self.set_pixel(x as u32, y as u32, color);
                 }
             }
@@ -133,7 +138,11 @@ impl Framebuffer for FBCanvas {
                 for x in rect.min.x..rect.max.x {
                     let u = (x - rect.min.x) as u32;
                     let addr = 3 * (v * width + u);
-                    let color = data[addr as usize].saturating_sub(drift);
+                    let red = data[addr as usize];
+                    let green = data[(addr+1) as usize];
+                    let blue = data[(addr+2) as usize];
+                    let mut color = Color::Rgb(red, green, blue);
+                    color.shift(drift);
                     self.set_pixel(x as u32, y as u32, color);
                 }
             }
@@ -250,18 +259,10 @@ fn main() -> Result<(), Error> {
     let mut history: Vec<Box<dyn View>> = Vec::new();
     let mut rq = RenderQueue::new();
     let mut view: Box<dyn View> = Box::new(Home::new(context.fb.rect(), &mut rq,
-            context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.settings.frontlight, context.client.logged_in, &context.settings.ao3.faves));
+            context.settings.time_format.clone(), &mut context.fonts, &mut context.battery, context.client.logged_in, &context.settings.ao3.faves));
 
     let mut updating = Vec::new();
 
-    if context.settings.frontlight {
-        let levels = context.settings.frontlight_levels;
-        context.frontlight.set_intensity(levels.intensity);
-        context.frontlight.set_warmth(levels.warmth);
-    } else {
-        context.frontlight.set_warmth(0.0);
-        context.frontlight.set_intensity(0.0);
-    }
 
     println!("{} is running virtually {}.", APP_NAME,
                                             CURRENT_DEVICE.model);
@@ -304,9 +305,6 @@ fn main() -> Result<(), Error> {
                                 Scancode::RightBracket => {
                                     let rot = (5 + context.display.rotation) % 4;
                                     ty.send(DeviceEvent::RotateScreen(rot)).ok();
-                                },
-                                Scancode::S => {
-                                    tx.send(Event::Select(EntryId::TakeScreenshot)).ok();
                                 },
                                 Scancode::B | Scancode::F | Scancode::P | Scancode::L | Scancode::H |
                                     Scancode::E | Scancode::G => {
@@ -634,31 +632,11 @@ fn main() -> Result<(), Error> {
                  Event::ToggleFave(title, url)  => {
                     context.settings.ao3.toggle_fave(title, url);
                  },
-                Event::Show(ViewId::Frontlight) => {
-                    if !context.settings.frontlight {
-                        context.set_frontlight(true);
-                        view.handle_event(&Event::ToggleFrontlight, &tx, &mut bus, &mut rq, &mut context);
-                    }
-                    let flw = FrontlightWindow::new(&mut context);
-                    rq.add(RenderData::new(flw.id(), *flw.rect(), UpdateMode::Gui));
-                    view.children_mut().push(Box::new(flw) as Box<dyn View>);
-                },
-                Event::ToggleFrontlight => {
-                    context.set_frontlight(!context.settings.frontlight);
-                    view.handle_event(&Event::ToggleFrontlight, &tx, &mut bus, &mut rq, &mut context);
-                },
                 Event::ToggleInputHistoryMenu(id, rect) => {
                     toggle_input_history_menu(view.as_mut(), id, rect, None, &mut rq, &mut context);
                 },
                 Event::ToggleNear(ViewId::KeyboardLayoutMenu, rect) => {
                     toggle_keyboard_layout_menu(view.as_mut(), rect, None, &mut rq, &mut context);
-                },
-                Event::Close(ViewId::Frontlight) => {
-                    if let Some(index) = locate::<FrontlightWindow>(view.as_ref()) {
-                        let rect = *view.child(index).rect();
-                        view.children_mut().remove(index);
-                        rq.add(RenderData::expose(rect, UpdateMode::Gui));
-                    }
                 },
                 Event::Close(id) => {
                     if let Some(index) = locate_by_id(view.as_ref(), id) {
@@ -668,21 +646,20 @@ fn main() -> Result<(), Error> {
                     }
                 },
                 Event::Select(EntryId::About) => {
+                    let login_status = if context.client.logged_in {
+                        match context.settings.ao3.username.as_deref() {
+                            Some(username) if !username.is_empty() => format!("Logged in as {}", username),
+                            _ => "Logged in".to_string(),
+                        }
+                    } else {
+                        "Not logged in".to_string()
+                    };
                     let dialog = Dialog::new(ViewId::AboutDialog,
                                              None,
-                                             format!("Plato {}", env!("CARGO_PKG_VERSION")),
+                                             format!("Ao3Reader {}\n{}", env!("CARGO_PKG_VERSION"), login_status),
                                              &mut context);
                     rq.add(RenderData::new(dialog.id(), *dialog.rect(), UpdateMode::Gui));
                     view.children_mut().push(Box::new(dialog) as Box<dyn View>);
-                },
-                Event::Select(EntryId::SystemInfo) => {
-                    view.children_mut().retain(|child| !child.is::<Menu>());
-                    let html = sys_info_as_html();
-                    let r = Reader::from_html(context.fb.rect(), &html, None, &tx, &mut context);
-                    let mut next_view = Box::new(r) as Box<dyn View>;
-                    transfer_notifications(view.as_mut(), next_view.as_mut(), &mut rq, &mut context);
-                    history.push(view as Box<dyn View>);
-                    view = next_view;
                 },
                 Event::Select(EntryId::Rotate(n)) if n != context.display.rotation && view.might_rotate() => {
                     wait_for_all(&mut updating, &mut context);
@@ -697,19 +674,6 @@ fn main() -> Result<(), Error> {
                 },
                 Event::Select(EntryId::SetButtonScheme(button_scheme)) => {
                     context.settings.button_scheme = button_scheme;
-                },
-                Event::Select(EntryId::ToggleInverted) => {
-                    context.fb.toggle_inverted();
-                    rq.add(RenderData::new(view.id(), context.fb.rect(), UpdateMode::Gui));
-                },
-                Event::Select(EntryId::TakeScreenshot) => {
-                    let name = Local::now().format("screenshot-%Y%m%d_%H%M%S.png");
-                    let msg = match context.fb.save(&name.to_string()) {
-                        Err(e) => format!("Couldn't take screenshot: {}).", e),
-                        Ok(_) => format!("Saved {}.", name),
-                    };
-                    let notif = Notification::new(msg, &tx, &mut rq, &mut context);
-                    view.children_mut().push(Box::new(notif) as Box<dyn View>);
                 },
                 Event::Notify(msg) => {
                     let notif = Notification::new(msg, &tx, &mut rq, &mut context);
@@ -766,9 +730,6 @@ fn main() -> Result<(), Error> {
         }
     }
 
-    if context.settings.frontlight {
-        context.settings.frontlight_levels = context.frontlight.levels();
-    }
 
     context.library.flush();
 

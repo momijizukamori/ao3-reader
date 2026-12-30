@@ -1,29 +1,57 @@
 name: release
 
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Attaching the zip to the release needs write access.
+    permissions:
+      contents: write
     steps:
-    - uses: actions/checkout@v1
-    - name: (armhf) build image
-      run: docker build . -f Dockerfile -t plato:armhf
-    - name: (armhf) build plato
-      run: docker run --rm -t -v $(pwd)/target:/plato/target -v $(pwd)/src:/plato/src plato:armhf
-    - name: (armhf) update zips
-      run: |
-        cp $(pwd)/target:/plato/target/arm-unknown-linux-gnueabihf/release/plato $(pwd)/plato
-        zip -r OCP-base.zip $(pwd)/icons && zip -r update-base.zip $(pwd)/icons
-        zip OCP-base.zip $(pwd)/Settings.toml && zip update-base.zip $(pwd)/Settings.toml
-        zip OCP-base.zip $(pwd)/plato && zip update-base.zip $(pwd)/plato
-    - uses: "marvinpinto/action-automatic-releases@latest"
-      with:
-        repo_token: "${{ secrets.GITHUB_TOKEN }}"
-        automatic_release_tag: "latest"
-        prerelease: true
-        title: "Development Build"
-        files: |
-          OCP-base.zip
-          update-base.zip
-          plato
+      - uses: actions/checkout@v4
+
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes jq patchelf unzip wget zip
+
+      - name: Install the Rust toolchain
+        # `crates/core` uses unstable features, so the build needs nightly.
+        run: |
+          rustup toolchain install nightly --profile minimal
+          rustup target add --toolchain nightly arm-unknown-linux-gnueabihf
+
+      - name: Install the Kobo toolchain
+        # `kobo-toolchain.sh` prints the directory to add to $PATH.
+        run: echo "$(./kobo-toolchain.sh)" >> "$GITHUB_PATH"
+
+      - name: Build the application
+        env:
+          RUSTUP_TOOLCHAIN: nightly
+        run: ./build.sh
+
+      - name: Package the application
+        # `dist.sh` assembles the `dist/` tree, `bundle.sh` wraps it into an
+        # installable zip with the reader in `.adds/ao3reader` and its
+        # NickelMenu menu entry in `.adds/nm/`.
+        run: |
+          ./dist.sh
+          ./bundle.sh
+
+      - name: Upload the application zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ao3reader
+          path: ao3reader-*.zip
+          if-no-files-found: error
+
+      - name: Attach the zip to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ao3reader-*.zip

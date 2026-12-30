@@ -85,7 +85,7 @@ pub fn update_url(url: &mut Url, new_params: Vec<(&str, &str)>) {
     url.query_pairs_mut().clear().extend_pairs(params.drain());
 }
 
-pub fn decode_entities(text: &str) -> Cow<str> {
+pub fn decode_entities(text: &str) -> Cow<'_, str> {
     if text.find('&').is_none() {
         return Cow::Borrowed(text);
     }
@@ -332,4 +332,21 @@ mod tests {
         assert_eq!(decode_entities("a &#38; b"), "a & b");
         assert_eq!(decode_entities("a &lt; b &gt; c"), "a < b > c");
     }
+}
+
+/// Whether the wireless interface Nickel left behind is up.
+///
+/// The interface name comes from the `INTERFACE` variable the launcher exports from
+/// Nickel's environment (`wlan0` and friends), so no name has to be hardcoded.
+pub fn wifi_is_up() -> bool {
+    let Ok(interface) = std::env::var("INTERFACE") else {
+        return false;
+    };
+    if interface.is_empty() {
+        return false;
+    }
+
+    std::fs::read_to_string(format!("/sys/class/net/{interface}/operstate"))
+        .map(|state| state.trim() == "up")
+        .unwrap_or(false)
 }

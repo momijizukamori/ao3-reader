@@ -1,24 +1,16 @@
 # selected-library = 0
 # Possible values: "English", "Russian".
 keyboard-layout = "English"
-frontlight = true
+# Wifi is inherited from Nickel on startup; this reflects the last state seen or set here.
 wifi = false
-# Invert the display's colors.
-inverted = false
-# Handle the Sleep Cover event.
-sleep-cover = true
+# Intensity the frontlight returns to when toggled back on (0-100).
+light-intensity = 20
 # Automatically enters shared mode when connected to a computer.
 auto-share = false
 # Defines how the back and forward buttons are mapped to the
 # *page forward* and *page backward* actions.
 # Possible values: "natural", "inverted".
 button-scheme = "natural"
-# The number of minutes of inactivity after which a device
-# will automatically go to sleep. *Zero* means *never*.
-auto-suspend = 30.0
-# The delay, in days, after which a suspended device
-# will power off. *Zero* means *never*.
-auto-power-off = 3.0
 # Formats used for the clock and the clock's pop-up menu.
 # The available specifiers are described at:
 # https://docs.rs/chrono/latest/chrono/format/strftime/index.html
@@ -184,7 +176,7 @@ notify-success = true
 size = 2
 # The current pen color.
 # Possible values: 0 … 255.
-color = 0
+color = { gray = 0 }
 # Vary the diameter according to the pen's velocity.
 dynamic = true
 # The amplitude of the diameter variation when `dynamic` is set.
@@ -209,10 +201,6 @@ warn = 10.0
 # `power-off` percents.
 power-off = 3.0
 
-[frontlight-levels]
-intensity = 0.0
-warmth = 0.0
-
 [ao3]
 # Whether the app should try to save a session cookie when you exit or not
 remember-me = true
@@ -224,5 +212,3 @@ password = "password"
 faves = []
  # Whether to display more info per work (but fewer works per page), or less info (but more works per page)
 work-display = "Short"
-# Whether the physical frontlight button, if you have one, toggles the frontlight or takes a screenshot
-screenshot-button = false

@@ -144,23 +144,15 @@ pub fn toggle_main_menu(view: &mut dyn View, rect: Rectangle, enable: Option<boo
 
         let mut entries = vec![EntryKind::Command("About".to_string(),
                                                   EntryId::About),
-                               EntryKind::Command("System Info".to_string(),
-                                                  EntryId::SystemInfo),
                                EntryKind::Separator,
                                EntryKind::SubMenu("Display Settings".to_string(), reader_set),
-                               EntryKind::CheckBox("Invert Colors".to_string(),
-                                                   EntryId::ToggleInverted,
-                                                   context.fb.inverted()),
                                EntryKind::CheckBox("Enable WiFi".to_string(),
                                                    EntryId::ToggleWifi,
                                                    context.settings.wifi),
                                EntryKind::Separator,
                                EntryKind::SubMenu("Rotate".to_string(), rotate),
-                               EntryKind::Command("Take Screenshot".to_string(),
-                                                  EntryId::TakeScreenshot),
                                EntryKind::Separator];
 
-        entries.push(EntryKind::Command("Reboot".to_string(), EntryId::Reboot));
         entries.push(EntryKind::Command("Quit".to_string(), EntryId::Quit));
 
         if CURRENT_DEVICE.has_page_turn_buttons() {

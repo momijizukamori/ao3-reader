@@ -48,7 +48,9 @@ help() {
         "    build-docker-image  Build AO3 Reader's development Docker image" \
         "    run-docker-image    Run AO3 Reader's development Docker image" \
         "    build-dependencies  Build AO3 Reader's third party dependencies" \
-        "    run-emulator        Run AO3 Reader's emulator"
+        "    run-emulator        Run AO3 Reader's emulator" \
+        "    build-release-image Build AO3 Reader's release Docker image" \
+        "    build-release         Build AO3 Reader's release archive, like the release workflow"
 }
 
 # Build AO3 Reader's development Docker image
@@ -124,7 +126,6 @@ build_dependencies() {
 
     mkdir --parents ../libs
     cp ./bzip2/libbz2.so ../libs
-    cp ./djvulibre/libdjvu/.libs/libdjvulibre.so ../libs
     cp ./freetype2/objs/.libs/libfreetype.so ../libs
     cp ./gumbo/.libs/libgumbo.so ../libs
     cp ./gumbo/.libs/libgumbo.so ../libs/libgumbo.so.1
@@ -141,6 +142,38 @@ build_dependencies() {
 
     cd ../mupdf_wrapper
     ./build-kobo.sh
+}
+
+# Build AO3 Reader's release Docker image
+#
+# Usage: build_release_image
+build_release_image() {
+    docker build \
+        --tag ao3-reader:release \
+        --file ./containers/release.Dockerfile \
+        ./containers
+}
+
+# Build AO3 Reader's release archive in the release Docker image
+#
+# Any argument is passed to the image's entry point, replacing the default
+# list of scripts (./build.sh ./dist.sh ./bundle.sh).
+#
+# The build runs as the invoking user, so the artifacts keep their ownership;
+# with user namespace remapping in Docker, the mapped root is the invoking
+# user instead, i.e. AO3R_DOCKER_USER=0.
+#
+# Usage: build_release [script]...
+build_release() {
+    # The toolchain is cached in the mounted repository (kobo-build/).
+    local options=(--rm)
+    [ -t 0 ] && options+=(--interactive --tty)
+    docker run \
+        "${options[@]}" \
+        --user "${AO3R_DOCKER_USER:-$(id --user):$(id --group)}" \
+        --volume "${project_directory}:/opt/ao3-reader" \
+        ao3-reader:release \
+        "${@}"
 }
 
 # Run AO3 Reader's emulator
@@ -166,6 +199,12 @@ if [[ -n "${1}" ]]; then
             ;;
         build-dependencies)
             build_dependencies
+            ;;
+        build-release-image)
+            build_release_image
+            ;;
+        build-release)
+            build_release
             ;;
         run-emulator)
             run_emulator

@@ -13,7 +13,6 @@ use crate::device::{CURRENT_DEVICE, FrontlightKind};
 use crate::dictionary::{Dictionary, load_dictionary_from_file};
 use crate::framebuffer::{Framebuffer, Display};
 use crate::frontlight::{Frontlight, StandardFrontlight, NaturalFrontlight, PremixedFrontlight, LightLevels};
-use crate::lightsensor::{LightSensor, KoboLightSensor};
 use crate::view::ViewId;
 use crate::helpers::{load_json, IsHidden};
 use crate::settings::Settings;
@@ -22,13 +21,13 @@ use crate::library::Library;
 use crate::font::Fonts;
 use crate::rtc::Rtc;
 use crate::http::HttpClient;
+use crate::nickel_conf::{light_levels, read_power_options, write_power_options};
 
 const KEYBOARD_LAYOUTS_DIRNAME: &str = "keyboard-layouts";
 const DICTIONARIES_DIRNAME: &str = "dictionaries";
 const INPUT_HISTORY_SIZE: usize = 32;
 
 const RTC_DEVICE: &str = "/dev/rtc0";
-
 
 pub struct Context {
     pub fb: Box<dyn Framebuffer>,
@@ -42,7 +41,6 @@ pub struct Context {
     pub input_history: FxHashMap<ViewId, VecDeque<String>>,
     pub frontlight: Box<dyn Frontlight>,
     pub battery: Box<dyn Battery>,
-    pub lightsensor: Box<dyn LightSensor>,
     pub notification_index: u8,
     pub kb_rect: Rectangle,
     pub rng: Xoroshiro128Plus,
@@ -57,13 +55,12 @@ impl Context {
     pub fn new_from_virtual(fb: Box<dyn Framebuffer>) -> Context {
         let battery = Box::new(FakeBattery::new()) as Box<dyn Battery>;
         let frontlight = Box::new(LightLevels::default()) as Box<dyn Frontlight>;
-        let lightsensor = Box::new(0u16) as Box<dyn LightSensor>;
 
-        Context::new(fb, None, None, battery, frontlight, lightsensor)
+        Context::new(fb, None, None, battery, frontlight)
     }
 
     pub fn new_from_kobo(fb: Box<dyn Framebuffer>) -> Context {
-        let settings = Settings::load_settings();
+        let mut settings = Settings::load_settings();
 
         let rtc = Rtc::new(RTC_DEVICE)
             .map_err(|e| eprintln!("Can't open RTC device: {:#}.", e))
@@ -73,15 +70,13 @@ impl Context {
             .map_err(|e| eprintln!("Can't create battery: {:#}.", e))
             .unwrap()) as Box<dyn Battery>;
 
-        let lightsensor = if CURRENT_DEVICE.has_lightsensor() {
-            Box::new(KoboLightSensor::new()
-                .map_err(|e| eprintln!("Can't create light sensor: {:#}.", e))
-                .unwrap()) as Box<dyn LightSensor>
-        } else {
-            Box::new(0u16) as Box<dyn LightSensor>
-        };
 
-        let levels = settings.frontlight_levels;
+        // The light is inherited from Nickel: nothing is written to the hardware here,
+        // these levels only seed the cache the hardware light key toggles against.
+        let levels = light_levels(&read_power_options(), settings.light_intensity as f32);
+        if levels.intensity > 0.0 {
+            settings.light_intensity = levels.intensity.round() as u8;
+        }
         let frontlight = match CURRENT_DEVICE.frontlight_kind() {
             FrontlightKind::Standard => Box::new(StandardFrontlight::new(levels.intensity)
                 .map_err(|e| eprintln!("Can't create standard frontlight: {:#}.", e))
@@ -94,11 +89,11 @@ impl Context {
                 .unwrap()) as Box<dyn Frontlight>,
         };
 
-        Context::new(fb, rtc, Some(settings), battery, frontlight, lightsensor)
+        Context::new(fb, rtc, Some(settings), battery, frontlight)
     }
 
     pub fn new(fb: Box<dyn Framebuffer>, rtc: Option<Rtc>, opt_settings: Option<Settings>, battery: Box<dyn Battery>,
-               frontlight: Box<dyn Frontlight>, lightsensor: Box<dyn LightSensor>) -> Context {
+               frontlight: Box<dyn Frontlight>) -> Context {
         let mut settings = match opt_settings {
             Some(existing_settings) => existing_settings,
             None => Settings::load_settings()
@@ -123,7 +118,6 @@ impl Context {
             input_history: FxHashMap::default(),
             battery,
             frontlight,
-            lightsensor,
             notification_index: 0,
             kb_rect: Rectangle::default(),
             rng,
@@ -214,19 +208,24 @@ impl Context {
         }
     }
 
-    pub fn set_frontlight(&mut self, enable: bool) {
-        self.settings.frontlight = enable;
+    /// Toggles the frontlight and mirrors the change into Nickel's own configuration
+    /// file, so the two stay in sync. The light is otherwise inherited from Nickel, so
+    /// the level toggled back on is whatever Nickel last used, or the last level that
+    /// was turned off here.
+    pub fn toggle_frontlight(&mut self) {
+        let options = read_power_options();
+        let on = self.frontlight.levels().intensity > 0.0;
 
-        if enable {
-            let levels = self.settings.frontlight_levels;
-            self.frontlight.set_warmth(levels.warmth);
-            self.frontlight.set_intensity(levels.intensity);
-        } else {
-            self.settings.frontlight_levels = self.frontlight.levels();
+        if on {
+            let levels = self.frontlight.levels();
+            self.settings.light_intensity = levels.intensity.round().max(1.0) as u8;
             self.frontlight.set_intensity(0.0);
-            self.frontlight.set_warmth(0.0);
+            write_power_options(0, options.state.map(|_| false), None);
+        } else {
+            let intensity = self.settings.light_intensity as f32;
+            self.frontlight.set_intensity(intensity);
+            write_power_options(self.settings.light_intensity, options.state.map(|_| true), None);
         }
     }
+
 }
-
-

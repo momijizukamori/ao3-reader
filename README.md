@@ -4,23 +4,25 @@ This project aims to create a eink-friendly view of Archive of Our Own for Kobo 
 This has only been tested on recent versions of Ubuntu Linux, and will probably need testing for other distros and OSes
 
 - Install rustup: `curl https://sh.rustup.rs -sSf | sh`
+- Install a nightly toolchain, which the build requires: `rustup toolchain install nightly`
 ### Building for Kobos
 - Install the correct architecture target for cross-compiling `rustup target add arm-unknown-linux-gnueabihf`
 - Install the Kobo toolchain. This is necessary because the Kobo firmware uses older versions of libc than are usually shipped in repositories.
     - Kobo has their build files [available on Github](https://github.com/kobolabs/Kobo-Reader/), but the toolchains require either complex magic with the GitHub API, or cloning the entire (extremely large) repo, because they're in LFS storage.
-    - Instead, you can download the toolchain files [from Linaro](https://releases.linaro.org/components/toolchain/binaries/4.9-2017.01/arm-linux-gnueabihf/) - `gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz` is the correct toolchain for building on modern amd64 Linux systems
-    - extract the contents of the tar, and add it to the start of your system path.
+    - Linaro has retired its release server, so `gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf` (the toolchain that works for building on modern amd64 Linux systems) is no longer downloadable from there; the [Armbian mirror](https://dl.armbian.com/_toolchain/) still hosts it.
+    - `./kobo-toolchain.sh` downloads it from that mirror into `kobo-build/` (verifying the archive against a pinned hash) and prints the directory to add to the start of your system path.
         ```
-        tar -xf gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf.tar.xz
-        mv gcc-linaro-4.9.4-2017.01-x86_64_arm-linux-gnueabihf kobo-build
-        export PATH="$(pwd)/kobo-build/bin:$PATH"
+        export PATH="$(./kobo-toolchain.sh):$PATH"
         ```
 - Run `./build.sh` to build a binary suitable for Kobos
     - By default, this pulls pre-built copies of necessary libraries from the upstream Plato project
     - If these do not work, you can recompile local copies by running `./build.sh slow`. 
+    - Run `./dist.sh` to assemble the `dist/` package, and `./bundle.sh` to wrap it into an installable `ao3reader-<version>.zip`
+    - Releases are built by `.github/workflows/release.yml`, which produces the installable `ao3reader-<version>.zip`
+- To reproduce the release build locally in a container that mirrors the workflow's environment (requires Docker), run `./containers/development.sh build-release`; it runs `./build.sh`, `./dist.sh` and `./bundle.sh` in the current checkout (mounted into the container) and leaves `ao3reader-<version>.zip` there.
 
 ### Running the emulator
-- You will need system installs of all the libraries that the reader uses - MuPDF 1.23.11, DjVuLibre, FreeType, HarfBuzz, libpng, libjpeg, and Gumbo - along with SDL2, which only the emulator uses, along with their development headers.
+- You will need system installs of all the libraries that the reader uses - MuPDF 1.23.11, FreeType, HarfBuzz, libpng, libjpeg, and Gumbo - along with SDL2, which only the emulator uses, along with their development headers.
     - **Note**: The version of MuPDF in many Linux package managers is not up-to-date, and you may need to compile from source. MuPDF has [instructions for building the library on their site](https://mupdf.readthedocs.io/en/latest/quick-start-guide.html#building-the-library)
 - Run `./run-emulator.sh` to run the emulator, or if you use Visual Studio Code, you can can launch it with or without a debugger attached via the Run menu.
 
@@ -35,14 +37,14 @@ Network and HTML processing packages, mostly. If Ao3 ever releases an API, we'll
 No, but you're welcome to fork this and do it yourself! The changes I've already made in the code should make it a lot easier to port for another site, as various views and handlers exist already.
 
 ## Using Ao3 Reader
-### "One Click" Setup
+### Setup
 1. Connect your Kobo device to the computer
-2. Download the [one click install file for AO3Reader](https://seam.rip/ao3reader/OCP-ao3reader-0.1.0.zip)
-3. Unzip into the root of the Kobo (KOBOeReader drive)
+2. Download the [install file for AO3Reader](https://seam.rip/ao3reader/ao3reader-0.1.0.zip)
+3. Unzip into the root of the Kobo (KOBOeReader drive) - this creates `.adds/ao3reader/` and `.adds/nm/`
 4. Add the following lines to the .kobo/Kobo/Kobo eReader.conf file
 ```
 [FeatureSettings]
-ExcludeSyncFolders=(\\.(?!kobo|adobe).+|([^.][^/]*/)+\\..+)
+ExcludeSyncFolders=\\.(?!kobo|adobe).*?
 ```
 5. Update the Setting file to add your Ao3 Login and your favorite tags
     * Rename the .adds/ao3reader/Settings-sample.toml file to Settings.toml
@@ -52,7 +54,8 @@ ExcludeSyncFolders=(\\.(?!kobo|adobe).+|([^.][^/]*/)+\\..+)
     * [Optional] Setup favorite tags
         * On the line that looks like ```faves=[]```, add any favorite tags in the form ```["Tag Name", "Tag URL"]```, with individual tags seperated by commas
     * Note: Although both login and tags are optional because the reader will still technically work, the current beta does not provide a way to look up an arbitrary tag. If you do neither, you will just get a blank screen with no way to read any works
-6. Eject your Kobo - It should immediately enter an install cycle that looks like it is updating
+6. Set up a launcher. The zip doesn't bundle a launcher, but it ships a [NickelMenu](https://github.com/geek1011/NickelMenu) menu entry at `.adds/nm/ao3reader`, so the AO3Reader entry appears automatically once NickelMenu is installed. Any other launcher that runs `/mnt/onboard/.adds/ao3reader/ao3reader.sh` works too.
+7. Eject your Kobo
 
 ## Developing with Docker
 ### Requirements

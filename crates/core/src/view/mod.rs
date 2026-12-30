@@ -29,9 +29,6 @@ pub mod dialog;
 pub mod overlay;
 pub mod notification;
 pub mod intermission;
-pub mod frontlight;
-pub mod presets_list;
-pub mod preset;
 pub mod menu;
 pub mod menu_entry;
 pub mod clock;
@@ -47,7 +44,6 @@ pub mod textlabel;
 pub mod text;
 pub mod works;
 pub mod tag;
-//pub mod htmlview;
 
 use std::ops::{Deref, DerefMut};
 use std::time::{Instant, Duration};
@@ -61,7 +57,9 @@ use downcast_rs::{Downcast, impl_downcast};
 use dyn_clone::{DynClone, clone_trait_object};
 use url::Url;
 use crate::font::Fonts;
+use crate::color::Color;
 use crate::document::{Location, TextLocation};
+use crate::http::ExportFormat;
 use crate::settings::{ButtonScheme, FirstColumn, SecondColumn, RotationLock};
 use crate::metadata::{Info, ZoomMode, ScrollMode, SortMethod, TextAlign, SimpleStatus, PageScheme, Margin};
 use crate::geom::{LinearDir, CycleDir, Rectangle, Boundary};
@@ -370,7 +368,6 @@ pub enum Event {
     Finished,
     ClockTick,
     BatteryTick,
-    ToggleFrontlight,
     Load(PathBuf),
     LoadPreset(usize),
     Scroll(i32),
@@ -430,7 +427,6 @@ pub enum ViewId {
     SearchTargetMenu,
     InputHistoryMenu,
     KeyboardLayoutMenu,
-    Frontlight,
     Dictionary,
     FontSizeMenu,
     TextAlignMenu,
@@ -548,7 +544,6 @@ pub enum EntryKind {
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub enum EntryId {
     About,
-    SystemInfo,
     LoadLibrary(usize),
     Load(PathBuf),
     Flush,
@@ -604,19 +599,17 @@ pub enum EntryId {
     SetKeyboardLayout(String),
     ToggleShowHidden,
     ToggleFuzzy,
-    ToggleInverted,
+    Export(ExportFormat),
     ToggleDithered,
     ToggleWifi,
     Rotate(i8),
     Launch(AppCmd),
     SetPenSize(i32),
-    SetPenColor(u8),
+    SetPenColor(Color),
     TogglePenDynamism,
     ReloadDictionaries,
     New,
     Refresh,
-    TakeScreenshot,
-    Reboot,
     Quit,
 }
 
