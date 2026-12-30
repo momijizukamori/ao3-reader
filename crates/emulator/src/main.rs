@@ -646,9 +646,17 @@ fn main() -> Result<(), Error> {
                     }
                 },
                 Event::Select(EntryId::About) => {
+                    let login_status = if context.client.logged_in {
+                        match context.settings.ao3.username.as_deref() {
+                            Some(username) if !username.is_empty() => format!("Logged in as {}", username),
+                            _ => "Logged in".to_string(),
+                        }
+                    } else {
+                        "Not logged in".to_string()
+                    };
                     let dialog = Dialog::new(ViewId::AboutDialog,
                                              None,
-                                             format!("Plato {}", env!("CARGO_PKG_VERSION")),
+                                             format!("Ao3Reader {}\n{}", env!("CARGO_PKG_VERSION"), login_status),
                                              &mut context);
                     rq.add(RenderData::new(dialog.id(), *dialog.rect(), UpdateMode::Gui));
                     view.children_mut().push(Box::new(dialog) as Box<dyn View>);

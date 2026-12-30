@@ -41,24 +41,33 @@ impl Dialog {
         let max_button_width = width as i32 / 4;
         let button_height = 4 * x_height;
 
-        let plan = font.plan(&text, Some(max_message_width), None);
+        let lines: Vec<&str> = if text.is_empty() {
+            vec![""]
+        } else {
+            text.lines().collect()
+        };
+        let message_width = lines.iter()
+                                 .map(|line| font.plan(*line, Some(max_message_width), None).width)
+                                 .max()
+                                 .unwrap_or(0);
+        let label_height = lines.len() as i32 * button_height;
 
-        let dialog_width = plan.width.max(min_message_width) + 3 * padding;
-        let dialog_height = 2 * button_height + 3 * padding;
+        let dialog_width = message_width.max(min_message_width) + 3 * padding;
+        let dialog_height = label_height + button_height + 3 * padding;
 
         let dx = (width as i32 - dialog_width) / 2;
         let dy = (height as i32 - dialog_height) / 2;
         let rect = rect![dx, dy,
                          dx + dialog_width, dy + dialog_height];
 
-        let rect_label = rect![rect.min.x + padding,
-                               rect.min.y + padding,
-                               rect.max.x - padding,
-                               rect.min.y + padding + button_height];
-
-        let label = Label::new(rect_label, text, Align::Center);
-
-        children.push(Box::new(label) as Box<dyn View>);
+        for (i, line) in lines.iter().enumerate() {
+            let rect_label = rect![rect.min.x + padding,
+                                   rect.min.y + padding + i as i32 * button_height,
+                                   rect.max.x - padding,
+                                   rect.min.y + padding + (i as i32 + 1) * button_height];
+            let label = Label::new(rect_label, line.to_string(), Align::Center);
+            children.push(Box::new(label) as Box<dyn View>);
+        }
 
         let plan_cancel = event.as_ref().map(|_| font.plan(LABEL_CANCEL, Some(max_button_width), None));
         let plan_validate = font.plan(LABEL_VALIDATE, Some(max_button_width), None);
