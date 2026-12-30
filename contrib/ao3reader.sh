@@ -105,7 +105,22 @@ fi
 
 [ "$ORIG_BPP" ] && ./bin/utils/fbdepth -q -d 8
 
+# Anything the binary writes to stdout/stderr (Rust panics included, with the
+# file and line they come from) ends up in info.log. RUST_BACKTRACE can be set
+# in config.sh to get a backtrace on top of the panic message -- usable symbols
+# there require an unstripped binary.
 LIBC_FATAL_STDERR_=1 ./ao3reader >> info.log 2>&1
+STATUS=$?
+
+# Record how the process ended: 1 is a normal error return from main, 132 is
+# SIGILL (bad instruction / unsupported CPU features), 134 is SIGABRT (a panic
+# under panic=abort), 139 is SIGSEGV, 126/127 mean the binary or one of its
+# libraries could not even be loaded.
+printf '\n[ao3reader.sh] exited with status %s\n' "$STATUS" >> info.log
+
+# info.log lives on the onboard storage: make sure it reaches flash before
+# anything reboots or powers the device off.
+sync
 
 [ "$ORIG_BPP" ] && ./bin/utils/fbdepth -q -d "$ORIG_BPP"
 
