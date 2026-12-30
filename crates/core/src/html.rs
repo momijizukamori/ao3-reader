@@ -82,11 +82,14 @@ pub fn scrape_inner_text_to_html(frag: &Html, select: &str) -> String {
     };
 }
 
-pub fn scrape_login_csrf(frag: &Html) -> String {
+/// Extracts the CSRF token from the login form. Returns `None` when the page
+/// isn't the login form at all -- e.g. when AO3 answers with a rate limit or a
+/// bot check interstitial instead.
+pub fn scrape_login_csrf(frag: &Html) -> Option<String> {
     let token = Selector::parse(r#"form.new_user input[name="authenticity_token"]"#).unwrap();
-    println!("HTML inner: {}", frag.root_element().inner_html()); // DO NOT REMOVE - causes thread panic
-    let input = frag.select(&token).next().unwrap();
-    input.value().attr("value").unwrap().to_string()
+    frag.select(&token).next()
+        .and_then(|input| input.value().attr("value"))
+        .map(str::to_string)
 }
 
 pub fn scrape_kudos_csrf(frag: &Html) -> Option<&str> {

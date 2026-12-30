@@ -320,7 +320,20 @@ impl HttpClient {
 
     pub fn login(&mut self, user: &str, password: &str) {
         let html = self.get_parse(AO3_LOGIN);
-        let token = scrape_login_csrf(&html);
+
+        // AO3 can answer with a rate limit or a bot check page instead of the login
+        // form. There's no token to post in that case, so the only sane thing to do is
+        // to stay anonymous and let the user retry later.
+        let token = match scrape_login_csrf(&html) {
+            Some(token) => token,
+            None => {
+                eprintln!("Can't log in to {}: no login form in the page, AO3 may be rate limiting or bot checking us.", AO3_LOGIN);
+                eprintln!("Page body: {}", html.root_element().inner_html());
+                self.logged_in = false;
+                return;
+            },
+        };
+
         let params = [
             ("user[login]", user),
             ("user[password]", password),
@@ -333,11 +346,20 @@ impl HttpClient {
     }
 
     pub fn renew_login(&mut self) {
+        let (Some(username), Some(password)) =
+            (self.credentials.username.clone(), self.credentials.password.clone())
+        else {
+            return;
+        };
+
+        // No point in hitting the login endpoint, or even checking whether the cookies
+        // are stale, if there are no credentials to log in with.
+        if username.is_empty() || password.is_empty() {
+            return;
+        }
+
         if self.are_login_cookies_stale() {
-            if let (Some(username), Some(password)) =
-                (self.credentials.username.clone(), self.credentials.password.clone()) {
-                self.login(&username, &password);
-            }
+            self.login(&username, &password);
         }
     }
 }
