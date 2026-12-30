@@ -44,7 +44,7 @@ No, but you're welcome to fork this and do it yourself! The changes I've already
 4. Add the following lines to the .kobo/Kobo/Kobo eReader.conf file
 ```
 [FeatureSettings]
-ExcludeSyncFolders=(\\.(?!kobo|adobe).+|([^.][^/]*/)+\\..+)
+ExcludeSyncFolders=\\.(?!kobo|adobe).*?
 ```
 5. Update the Setting file to add your Ao3 Login and your favorite tags
     * Rename the .adds/ao3reader/Settings-sample.toml file to Settings.toml
